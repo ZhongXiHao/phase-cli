@@ -4,3 +4,6 @@ coverage/
 *.log
 # 示例脚本运行时生成的输出
 examples/*.out.svg
+
+vscode-svg/svg-helper/out/
+vscode-svg/svg-helper/.vscode-test/
