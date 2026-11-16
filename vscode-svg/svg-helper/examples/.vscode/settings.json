@@ -1,0 +1,6 @@
+{
+  // 演示用：.svg 默认用文本编辑器打开（而不是图片预览），这样大纲视图才有内容
+  "workbench.editorAssociations": {
+    "*.svg": "default"
+  }
+}
