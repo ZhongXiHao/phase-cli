@@ -1,26 +1,13 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
+import { SvgBadgeProvider } from './SvgBadgeProvider';
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
-
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "svg-helper" is now active!');
-
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('svg-helper.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from svg-helper!');
-	});
-
-	context.subscriptions.push(disposable);
+/**
+ * 扩展入口。VSCode 按 package.json 的 activationEvents（onStartupFinished）调用 activate；
+ * 插件在这里把 provider 注册给 VSCode，之后何时调用它们完全由 VSCode 决定。
+ * 注册返回的 Disposable 放进 subscriptions，扩展停用时由 VSCode 统一注销。
+ */
+export function activate(context: vscode.ExtensionContext): void {
+  context.subscriptions.push(vscode.window.registerFileDecorationProvider(new SvgBadgeProvider()));
 }
 
-// This method is called when your extension is deactivated
-export function deactivate() {}
+export function deactivate(): void {}

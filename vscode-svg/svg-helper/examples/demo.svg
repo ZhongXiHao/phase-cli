@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200">
+  <g id="flow">
+    <rect id="start" x="20" y="20" width="120" height="50" fill="#f5a623"/>
+    <text x="40" y="50">开始</text>
+    <g id="arrows">
+      <line id="arrow1" x1="140" y1="45" x2="260" y2="45" stroke="black"/>
+      <circle cx="260" cy="45" r="4"/>
+    </g>
+  </g>
+  <rect id="end" x="260" y="20" width="120" height="50" fill="#7ed321"/>
+  <text x="290" y="50">结束</text>
+</svg>
