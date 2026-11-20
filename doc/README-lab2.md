@@ -1,0 +1,122 @@
+# SVG Editor — Lab1 Phase 2
+
+> 本文档先覆盖第一部分（VSCode 插件实践，A.1–A.3）；第二部分（CLI 插件式重构）完成后补充。
+
+## 第一部分：VSCode 插件实践
+
+扩展位于 [`vscode-svg/svg-helper/`](../vscode-svg/svg-helper/)，与 CLI 源码分开存放，有自己的 `package.json`、构建和测试。根目录的 `vitest.config.ts` 排除了这个目录，CLI 的 `npm test` 不会运行扩展的测试。
+
+### A.0 安装与启动
+
+**环境：**VSCode ≥ 1.146（`package.json` 的 `engines.vscode`）；开发时使用 Node 24。
+
+```bash
+cd vscode-svg/svg-helper
+npm install
+npm run compile        # tsc → out/
+```
+
+**启动演示**：用 VSCode 打开 `vscode-svg/svg-helper/` 文件夹，按 F5（配置见 [`.vscode/launch.json`](../vscode-svg/svg-helper/.vscode/launch.json)）。VSCode 会编译扩展，然后打开一个"扩展开发宿主"窗口，窗口中直接打开示例目录 [`examples/`](../vscode-svg/svg-helper/examples/)：
+
+| 示例 | 用途 |
+|---|---|
+| `demo.svg` | 嵌套分组、有 id 和无 id 的元素；其中 `rect#start` 在第 3 行 |
+| `broken.svg` | 第 3 行 `<rect` 没有闭合，属于不完整 XML |
+| `notes.txt` | 普通文件，不应出现标记 |
+| `assets.svg/` | 名字以 `.svg` 结尾的目录，不应出现标记 |
+| `.vscode/settings.json` | 把 `*.svg` 设为默认用文本编辑器打开。不加这项时，本机 VSCode 会用图片预览打开 `.svg`，大纲提示"活动编辑器无法提供大纲信息" |
+
+**运行测试**：
+
+```bash
+npm run test:unit      # 只跑解析器单元测试（纯 Node + mocha，不需要 VSCode）
+npm test               # 在 VSCode 扩展宿主中跑全部测试（会下载一份测试用 VSCode）
+# 下载不了时，用本机已安装的 VSCode：
+VSCODE_EXE="<VSCode 安装目录>/Code.exe" npm test
+```
+
+### A.1 / A.2 效果
+
+![SVG 文件标记与大纲定位](assets/svg-outline.png)
+
+*图 1：Explorer 中 `broken.svg`、`demo.svg` 右侧显示 `[]`；目录 `assets.svg`、文件 `notes.txt` 和 `README.md` 没有标记，文件名不变。左下方大纲展示 `demo.svg` 的嵌套层级；无 id 的元素显示为 `text`、`circle`。选中大纲节点 `g#arrows` 后，编辑器定位到第 5–8 行对应的源码。*
+
+![不完整 XML 时大纲为空](assets/broken-svg.png)
+
+*图 2：`broken.svg` 第 3 行 `<rect` 没有闭合，大纲显示"在文档中找不到符号"；扩展没有报错，状态栏也没有异常。补上 `/>` 后大纲恢复。*
+
+### A.3.1 VSCode 与插件的职责，以及注册与调用的过程
+
+| | VSCode（宿主 / 框架） | 插件 |
+|---|---|---|
+| 生命周期 | 读取 `package.json` 清单，在 `activationEvents` 发生时加载插件并调用 `activate`；停用时释放 `subscriptions` 中的对象 | 在 `activate` 中注册能力，把返回的 `Disposable` 交给 `context.subscriptions` |
+| 文件标记 | 渲染 Explorer；对每个可见条目（文件和目录）询问所有已注册的 `FileDecorationProvider`；合并结果后显示（图 1 中 git 的 `U` 与本插件的 `[]` 合并显示为 `U, []`） | `SvgBadgeProvider.provideFileDecoration(uri)`：判断是否为 `.svg` **文件**，是则返回 `FileDecoration('[]')`，否则返回 `undefined` |
+| 大纲 | 维护文本文档；打开或编辑后调用匹配选择器的 `DocumentSymbolProvider`；渲染大纲、处理点击跳转、跟随光标、刷新 | `SvgOutlineProvider.provideDocumentSymbols(document)`：把源码解析成 `DocumentSymbol` 树；不完整时返回 `[]` |
+| 插件不做的事 | — | 不监听编辑事件、不操作界面、不改文件名，也不读写文件内容 |
+
+调用过程（代码见 [`extension.ts`](../vscode-svg/svg-helper/src/extension.ts)）：
+
+![插件激活、注册与回调的时序图](assets/vscode-activation-sequence.svg)
+
+*图 3：实线箭头是调用，虚线箭头是返回值；黄色便签是 VSCode 或插件内部的处理。阶段 ① 是插件调用 VSCode 的注册 API；从阶段 ② 开始，所有调用都由 VSCode 发起。*
+
+这是典型的控制反转：插件把实现了约定接口的对象交给框架，何时调用、调用几次、结果如何呈现都由框架决定。插件依赖的是 VSCode 公开的接口（`vscode.d.ts`），不依赖 VSCode 的内部实现。
+
+### A.3.2 文件装饰与 Decorator、Adapter 模式
+
+#### 涉及的接口、对象与调用关系
+
+![插件的接口、对象与调用关系](assets/vscode-extension-classes.svg)
+
+*图 4：上半部分是 VSCode 提供的接口与数据类型，下半部分是插件的类。两个 provider 各自实现一个 VSCode 接口；`SvgOutlineProvider` 通过组合持有不依赖 vscode 的 `SvgOutlineParser`。紫色标注是下文 Adapter 模式中的角色。*
+
+#### 与经典 Decorator 的对应和差异
+
+经典 Decorator 的结构是：`Decorator` 与被装饰的 `Component` 实现同一接口，装饰器持有被装饰对象，并转发调用，在转发前后附加职责；多个装饰器可以层层嵌套。
+
+| 角色 | 经典 Decorator | VSCode 文件装饰 |
+|---|---|---|
+| Component | 被装饰对象的接口 | Explorer 中的一个条目（资源标签）。插件看不到它的类型，只拿到 `Uri` |
+| ConcreteComponent | 被装饰的对象 | 某个文件条目，例如 `demo.svg` |
+| Decorator | 实现 Component 接口、持有并包装它 | `SvgBadgeProvider` 不实现条目的接口，不持有条目，也不转发任何调用；它只根据 `Uri` 返回一个值对象 `FileDecoration` |
+| 叠加方式 | 对象嵌套：`new A(new B(component))`，顺序由组装者决定 | 由 VSCode 的装饰服务收集所有 provider 的结果并合并（图 1 中的 `U, []`）；顺序和冲突处理由框架决定，插件之间互不感知 |
+
+**一致之处在于意图**：不修改原对象（文件名、文件内容都没变），在外部为它附加信息，并且可以叠加多个；去掉插件后原对象不受影响。
+
+**差异在于结构**：
+1. 没有共同接口，也没有包装链。"被装饰对象"与"装饰"之间的组合不是插件做的，而是由框架在渲染时完成。
+2. 装饰器提供的是数据（`badge`、`tooltip`、`color`），不是行为：插件只能附加信息，不能改变条目本身的行为。经典 Decorator 可以在转发前后改写行为，甚至拦截调用。
+3. 刷新由 `onDidChangeFileDecorations` 事件驱动，这一点更接近 Observer。本插件的标记只取决于文件名和类型，所以没有实现这个事件。
+
+#### 与 Adapter 模式的对应
+
+| Adapter 角色 | 文件标记 | 大纲 |
+|---|---|---|
+| Client | VSCode 的 Explorer | VSCode 的大纲视图 |
+| Target（客户期望的接口） | `vscode.FileDecorationProvider` | `vscode.DocumentSymbolProvider` |
+| Adaptee（已有的、接口不兼容的功能） | 是不是 SVG 文件的判断，加上 `vscode.FileSystem.stat` | [`SvgOutlineParser`](../vscode-svg/svg-helper/src/outline/SvgOutlineParser.ts)：输入字符串，输出 `OutlineResult` / `OutlineNode`，使用 UTF-16 偏移，不认识 vscode |
+| Adapter | `SvgBadgeProvider` | [`SvgOutlineProvider`](../vscode-svg/svg-helper/src/SvgOutlineProvider.ts)（对象适配器：通过组合持有 parser，构造时注入） |
+
+`SvgOutlineProvider` 做的都是"接口转换"：
+
+- `TextDocument` → `getText()` 得到字符串；
+- 字符偏移 → `document.positionAt()` 得到 `Position` / `Range`；
+- `OutlineNode` → `DocumentSymbol`，`label` 对应 `name`，标签名对应 `SymbolKind`；
+- `{ ok: false }` → `[]`。
+
+它自己不做 XML 解析。
+
+**与经典 Adapter 的差异**：经典场景里，Adaptee 是事先存在、无法修改的类。这里的 `SvgOutlineParser` 是有意写成不依赖 vscode 的，好让核心逻辑可以在纯 Node 中单测（25 条单元测试不需要启动 VSCode），也能被别的宿主复用。因此适配器在这里是一种刻意的分层（端口与适配器），而不是事后的补救。文件标记一侧要转换的东西很少，`SvgBadgeProvider` 更像是对 Target 接口的直接实现，适配器的意味较弱。第二部分 `dir` 命令通过目录访问接口使用文件系统，也是同一思路：命令依赖自己定义的接口，由适配器对接 Node 的 `fs`。
+
+### A.3.3 Phase 1 解析、模型、遍历代码的复用评估
+
+结论：Phase 1 的解析与模型不能直接复用于大纲；遍历方式和命名约定可以借鉴；文件系统抽象这次用不上。 根本原因是两者的目标不同：Phase 1 的 `SvgParser` 和 `Document` 服务于**编辑模型**，读入后要规范化成可编辑的图形对象；大纲服务于**源码视图**，要如实反映源码，并且保留位置。
+
+| Phase 1 模块 | 能否复用 | 理由 |
+|---|---|---|
+| [`SvgParser`](../src/io/SvgParser.ts) | 否 | ① 产出的 `Document` / `Shape` 不保留源码位置，大纲没法定位；② 不认识的元素（`defs`、`path`、`style` 等）在 `build()` 里整棵子树跳过，大纲会缺节点；③ 缺 id 的元素会被 `freshId()` 自动补 id（如 `text1`），大纲会显示源码里根本不存在的 `text#text1`，而题目要求这种情况只显示 `text`；④ XML 不合法时 `parseXml()` 抛出 `InvalidSvgError`。这一点虽然与大纲"不完整就清空"的策略相容，但它还会检查重复 id、只接受六种图形，对大纲来说过严 |
+| `@xmldom/xmldom`（Phase 1 的依赖） | 部分 | 开启 locator 后，元素能带上 `lineNumber` / `columnNumber`，但只有开始位置，没有结束位置，大纲的 `range` 需要另外计算；它的错误恢复行为也不容易精确控制。所以 A.2 改为自写约 200 行的扫描器 |
+| [`Document`](../src/model/Document.ts)、`Shape` 层次、`ShapeFactory` | 否 | 只覆盖六种图形；`Shape` 不记录源码区间；构造时就校验几何参数，半截内容建不出对象 |
+| [`ShapeView.label()`](../src/model/shape/ShapeView.ts) 的命名约定 | 借鉴 | Phase 1 就用 `rect#r1` 表示有 id 的节点，`OutlineNode.label` 沿用了"`标签名#id`"的格式。但 Phase 1 每个图形都有 id，没有"无 id 只显示标签名"这个分支 |
+| [`TreeRenderer.walk()`](../src/cli/TreeRenderer.ts) 的深度优先递归 | 借鉴 | 遍历方式相同（按子节点顺序递归）。`SvgOutlineProvider.toSymbol()` 也是同样的递归，只是输出由"带前缀的文本行"换成了 `DocumentSymbol.children` |
+| `FileSystem` / `NodeFileSystem` | 不需要 | 文本由 VSCode 的 `TextDocument` 提供，判断文件类型用的是 VSCode 自己的 `workspace.fs` |

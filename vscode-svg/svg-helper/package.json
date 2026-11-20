@@ -18,11 +18,12 @@
   "contributes": {},
   "scripts": {
     "vscode:prepublish": "npm run compile",
+    "clean": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\"",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint",
+    "pretest": "npm run clean && npm run compile && npm run lint",
     "lint": "eslint src",
-    "test:unit": "npm run compile && mocha --ui tdd \"out/test/unit/**/*.test.js\"",
+    "test:unit": "npm run clean && npm run compile && mocha --ui tdd \"out/test/unit/**/*.test.js\"",
     "test": "vscode-test"
   },
   "devDependencies": {

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1010" viewBox="0 0 1100 1010" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="13">
+  <defs>
+    <marker id="call" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="ret" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#666" stroke-width="1.5"/>
+    </marker>
+    <style>
+      .code, .ret, .label { paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+      .code { font-family: Consolas, Menlo, 'Courier New', monospace; font-size: 12.5px; fill: #222; }
+      .ret { font-family: Consolas, Menlo, 'Courier New', monospace; font-size: 12.5px; fill: #555; }
+      .life { stroke: #aaa; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .msg { stroke: #333; stroke-width: 1.4; fill: none; }
+      .back { stroke: #666; stroke-width: 1.2; stroke-dasharray: 6 4; fill: none; }
+      .band { fill: #eef1f5; }
+      .bandText { font-weight: 600; fill: #333; font-size: 13.5px; }
+      .note { fill: #fffbe6; stroke: #d9c26a; }
+      .noteText { fill: #5c4b00; font-size: 12.5px; }
+      .act { fill: #fff; stroke: #333; stroke-width: 1.2; }
+      .group { fill: #666; font-size: 12px; }
+    </style>
+  </defs>
+
+  <rect width="1100" height="1010" fill="#ffffff"/>
+
+  <!-- 分组标注 -->
+  <text x="165" y="28" class="group" text-anchor="middle">宿主侧</text>
+  <path d="M10,36 H320" stroke="#bbb"/>
+  <text x="815" y="28" class="group" text-anchor="middle">插件 svg-helper（vscode-svg/svg-helper/src）</text>
+  <path d="M550,36 H1080" stroke="#bbb"/>
+
+  <!-- 参与者 -->
+  <g text-anchor="middle">
+    <rect x="15" y="48" width="130" height="44" rx="6" fill="#f3f3f3" stroke="#888"/>
+    <text x="80" y="75">用户</text>
+    <rect x="175" y="48" width="150" height="44" rx="6" fill="#e3effb" stroke="#3b7ddd"/>
+    <text x="250" y="75" font-weight="600">VSCode（宿主）</text>
+    <rect x="555" y="48" width="150" height="44" rx="6" fill="#fdf0e2" stroke="#d9822b"/>
+    <text x="630" y="75" class="code">extension.ts</text>
+    <rect x="740" y="48" width="160" height="44" rx="6" fill="#fdf0e2" stroke="#d9822b"/>
+    <text x="820" y="75" class="code">SvgBadgeProvider</text>
+    <rect x="915" y="48" width="170" height="44" rx="6" fill="#fdf0e2" stroke="#d9822b"/>
+    <text x="1000" y="75" class="code">SvgOutlineProvider</text>
+  </g>
+
+  <!-- 生命线 -->
+  <line x1="80" y1="92" x2="80" y2="990" class="life"/>
+  <line x1="250" y1="92" x2="250" y2="990" class="life"/>
+  <line x1="630" y1="92" x2="630" y2="990" class="life"/>
+  <line x1="820" y1="92" x2="820" y2="990" class="life"/>
+  <line x1="1000" y1="92" x2="1000" y2="990" class="life"/>
+
+  <!-- ① 激活与注册 -->
+  <rect x="5" y="108" width="1090" height="26" class="band"/>
+  <text x="16" y="126" class="bandText">① 激活与注册：插件主动调用 VSCode 的注册 API</text>
+
+  <rect x="262" y="146" width="290" height="26" rx="3" class="note"/>
+  <text x="272" y="164" class="noteText">读取 package.json：main、activationEvents</text>
+
+  <rect x="624" y="210" width="12" height="236" class="act"/>
+  <line x1="250" y1="210" x2="623" y2="210" class="msg" marker-end="url(#call)"/>
+  <text x="262" y="203" class="code">onStartupFinished → activate(context)</text>
+
+  <text x="262" y="243" class="code">window.registerFileDecorationProvider(</text>
+  <text x="282" y="259" class="code">new SvgBadgeProvider())</text>
+  <line x1="623" y1="270" x2="251" y2="270" class="msg" marker-end="url(#call)"/>
+  <line x1="251" y1="296" x2="623" y2="296" class="back" marker-end="url(#ret)"/>
+  <text x="612" y="290" class="ret" text-anchor="end">Disposable</text>
+
+  <text x="262" y="327" class="code">languages.registerDocumentSymbolProvider(</text>
+  <text x="282" y="343" class="code">{ pattern: '**/*.svg' },</text>
+  <text x="282" y="359" class="code">new SvgOutlineProvider())</text>
+  <line x1="623" y1="370" x2="251" y2="370" class="msg" marker-end="url(#call)"/>
+  <line x1="251" y1="396" x2="623" y2="396" class="back" marker-end="url(#ret)"/>
+  <text x="612" y="390" class="ret" text-anchor="end">Disposable</text>
+
+  <rect x="330" y="412" width="286" height="26" rx="3" class="note"/>
+  <text x="340" y="430" class="noteText">两个 Disposable 放进 context.subscriptions</text>
+
+  <!-- ② 运行 -->
+  <rect x="5" y="462" width="1090" height="26" class="band"/>
+  <text x="16" y="480" class="bandText">② 运行：控制权在 VSCode，插件代码只会被回调（控制反转）</text>
+
+  <line x1="80" y1="522" x2="249" y2="522" class="msg" marker-end="url(#call)"/>
+  <text x="165" y="515" class="label" text-anchor="middle">浏览 Explorer</text>
+
+  <rect x="814" y="556" width="12" height="32" class="act"/>
+  <line x1="250" y1="556" x2="813" y2="556" class="msg" marker-end="url(#call)"/>
+  <text x="262" y="549" class="code">provideFileDecoration(uri)</text>
+  <line x1="813" y1="588" x2="251" y2="588" class="back" marker-end="url(#ret)"/>
+  <text x="802" y="582" class="ret" text-anchor="end">FileDecoration('[]') | undefined</text>
+
+  <rect x="262" y="600" width="262" height="26" rx="3" class="note"/>
+  <text x="272" y="618" class="noteText">合并各插件的装饰，渲染 Explorer</text>
+
+  <line x1="80" y1="664" x2="249" y2="664" class="msg" marker-end="url(#call)"/>
+  <text x="165" y="657" class="label" text-anchor="middle">打开 / 编辑 .svg</text>
+
+  <rect x="994" y="698" width="12" height="32" class="act"/>
+  <line x1="250" y1="698" x2="993" y2="698" class="msg" marker-end="url(#call)"/>
+  <text x="262" y="691" class="code">provideDocumentSymbols(document)</text>
+  <line x1="993" y1="730" x2="251" y2="730" class="back" marker-end="url(#ret)"/>
+  <text x="982" y="724" class="ret" text-anchor="end">DocumentSymbol[]（XML 不完整时为 []）</text>
+
+  <rect x="262" y="742" width="330" height="26" rx="3" class="note"/>
+  <text x="272" y="760" class="noteText">渲染大纲、跟随光标；文档变化后自动再次调用</text>
+
+  <line x1="80" y1="806" x2="249" y2="806" class="msg" marker-end="url(#call)"/>
+  <text x="165" y="799" class="label" text-anchor="middle">点击大纲节点</text>
+  <rect x="262" y="818" width="330" height="26" rx="3" class="note"/>
+  <text x="272" y="836" class="noteText">跳到 symbol.selectionRange（插件不参与）</text>
+
+  <!-- ③ 停用 -->
+  <rect x="5" y="866" width="1090" height="26" class="band"/>
+  <text x="16" y="884" class="bandText">③ 停用</text>
+
+  <line x1="250" y1="924" x2="623" y2="924" class="msg" marker-end="url(#call)"/>
+  <text x="262" y="917" class="code">deactivate()</text>
+  <rect x="262" y="940" width="360" height="26" rx="3" class="note"/>
+  <text x="272" y="958" class="noteText">对 context.subscriptions 逐个 dispose()，注销两个 provider</text>
+</svg>
