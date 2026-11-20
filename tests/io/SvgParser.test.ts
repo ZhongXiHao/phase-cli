@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { TestKernel } from '../support/TestKernel.js';
 import { SvgParser } from '../../src/core/io/SvgParser.js';
-import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
+import type { ShapeRegistry } from '../../src/core/model/extension/ShapeRegistry.js';
 import { TreeRenderer } from '../../src/core/cli/TreeRenderer.js';
 
-const parser = new SvgParser(ShapeFactory.withBuiltIns());
+const parser = new SvgParser(TestKernel.shapes());
 const tree = (xml: string): string[] => new TreeRenderer().renderDocument(parser.parse(xml).document);
 
 const OTHER_SVG = `<?xml version="1.0" encoding="UTF-8"?>

@@ -1,6 +1,6 @@
 import type { Document } from '../model/Document.js';
+import type { ShapeRegistry } from '../model/extension/ShapeRegistry.js';
 import type { Shape } from '../model/shape/Shape.js';
-import type { ShapeFactory } from '../model/shape/ShapeFactory.js';
 import type { EditCommand } from './EditCommand.js';
 
 export class CreateShapeEdit implements EditCommand {
@@ -9,23 +9,24 @@ export class CreateShapeEdit implements EditCommand {
 
   constructor(
     private readonly document: Document,
-    private readonly factory: ShapeFactory,
+    private readonly shapes: ShapeRegistry,
     private readonly type: string,
     private readonly id: string,
     private readonly args: readonly string[],
     private readonly containerId?: string,
   ) {}
 
+  /** 复合图形一次创建整棵子树：子树内每个 id 都先查重，冲突则整条命令失败、什么都不留下。 */
   execute(): string {
-    const shape = this.shape ?? this.factory.create(this.type, this.id, this.args);
-    this.document.assertIdFree(this.id);
+    const shape = this.shape ?? this.shapes.create(this.type, this.id, this.args);
+    this.document.assertSubtreeIdsFree(shape);
     const parent = this.containerId === undefined ? this.document.root : this.document.findContainer(this.containerId);
 
     parent.insertChild(shape);
     this.shape = shape;
-    return this.containerId === undefined
-      ? `${shape.label()} created`
-      : `${shape.label()} created in ${parent.label()}`;
+    const note = shape.compositionNote();
+    const created = note === undefined ? `${shape.label()} created` : `${shape.label()} created ${note}`;
+    return this.containerId === undefined ? created : `${created} in ${parent.label()}`;
   }
 
   undo(): string {

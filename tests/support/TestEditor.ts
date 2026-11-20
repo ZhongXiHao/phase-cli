@@ -1,13 +1,15 @@
 import type { EditCommand } from '../../src/core/edits/EditCommand.js';
+import { TestKernel } from './TestKernel.js';
 import { History } from '../../src/core/edits/History.js';
 import { Document } from '../../src/core/model/Document.js';
-import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
+import { AttributeHandlerRegistry } from '../../src/core/model/extension/AttributeHandlerRegistry.js';
 import type { ShapeView } from '../../src/core/model/shape/ShapeView.js';
 
-/** 测试用的小夹具：一份文档 + 工厂 + 历史，以及整棵树的文本快照。 */
+/** 测试用的小夹具：一份文档 + 内置图形类型 + 属性处理器（默认为空）+ 历史，以及整棵树的文本快照。 */
 export class TestEditor {
   readonly document = new Document(800, 600);
-  readonly factory = ShapeFactory.withBuiltIns();
+  readonly factory = TestKernel.shapes();
+  readonly handlers = new AttributeHandlerRegistry();
   readonly history = new History();
 
   run(command: EditCommand): string {

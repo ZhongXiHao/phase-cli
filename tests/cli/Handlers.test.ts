@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { TestKernel } from '../support/TestKernel.js';
 import { Editor } from '../../src/core/app/Editor.js';
 import { Interpreter } from '../../src/core/cli/Interpreter.js';
 import { FileReadError } from '../../src/core/io/FileReadError.js';
@@ -9,7 +10,7 @@ let interpreter: Interpreter;
 const run = (line: string): string[] => interpreter.run(line);
 
 beforeEach(() => {
-  interpreter = new Interpreter(new Editor(new InMemoryFileSystem()));
+  interpreter = TestKernel.interpreter(TestKernel.editor(new InMemoryFileSystem()));
   run('init 800 600');
 });
 
@@ -107,7 +108,7 @@ describe('non-domain failures are reported without ending the session', () => {
         throw new FileReadError('unused');
       },
     };
-    const session = new Interpreter(new Editor(exploding));
+    const session = TestKernel.interpreter(TestKernel.editor(exploding));
     expect(session.run('read x.svg')).toEqual(['error: internal: disk on fire']);
     expect(session.run('init 5 5')).toEqual(['canvas 5x5 created']);
   });

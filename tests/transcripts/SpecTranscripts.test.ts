@@ -1,4 +1,5 @@
 import { Readable, Writable } from 'node:stream';
+import { TestKernel } from '../support/TestKernel.js';
 import { describe, expect, it } from 'vitest';
 import { Editor } from '../../src/core/app/Editor.js';
 import { Interpreter } from '../../src/core/cli/Interpreter.js';
@@ -167,7 +168,7 @@ async function runThroughRepl(steps: readonly Step[], fs: InMemoryFileSystem): P
     },
   });
   const script = steps.map(([input]) => input).join('\n') + '\n';
-  await new Repl(new Editor(fs), Readable.from([script]), sink, { echoInput: true, interactive: false }).run();
+  await TestKernel.repl(TestKernel.editor(fs), Readable.from([script]), sink, { echoInput: true, interactive: false }).run();
   return out;
 }
 
@@ -176,7 +177,7 @@ describe.each([
   ['spec section 6.1 (version A)', SECTION_6_1],
 ])('%s', (_name, steps) => {
   it('Interpreter: every step produces exactly the expected output', () => {
-    const interpreter = new Interpreter(new Editor(newFileSystem()));
+    const interpreter = TestKernel.interpreter(TestKernel.editor(newFileSystem()));
     steps.forEach(([input, ...expected], index) => {
       expect(interpreter.run(input), `step ${index + 1}: ${input}`).toEqual(expected);
     });
@@ -190,7 +191,7 @@ describe.each([
 describe('spec section 6: side effects', () => {
   it('demo.svg was written with the five elements as they were before `save`', async () => {
     const fs = newFileSystem();
-    const interpreter = new Interpreter(new Editor(fs));
+    const interpreter = TestKernel.interpreter(TestKernel.editor(fs));
     SECTION_6.forEach(([input]) => interpreter.run(input));
     expect(fs.files.get('demo.svg')).toBe(
       [
@@ -212,7 +213,7 @@ describe('spec section 6: side effects', () => {
 describe('spec section 6.1: side effects and the tree literal', () => {
   it('flowchart.svg has the final structure (node2 text updated, move undone)', () => {
     const fs = newFileSystem();
-    const interpreter = new Interpreter(new Editor(fs));
+    const interpreter = TestKernel.interpreter(TestKernel.editor(fs));
     SECTION_6_1.forEach(([input]) => interpreter.run(input));
     expect(fs.files.get('flowchart.svg')).toBe(
       [

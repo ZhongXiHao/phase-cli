@@ -33,6 +33,9 @@ export class GroupEdit implements EditCommand {
     const members = this.resolveMembers();
     this.document.assertIdFree(this.newId);
     GroupEdit.rejectContainerWithItsDescendant(members);
+    for (const member of members) {
+      (member.parent as Shape).assertDetachable(member);
+    }
 
     const group = this.group ?? new Group(this.newId);
     const first = members[0] as Shape;

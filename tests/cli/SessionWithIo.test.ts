@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { TestKernel } from '../support/TestKernel.js';
 import { Editor } from '../../src/core/app/Editor.js';
 import { Interpreter } from '../../src/core/cli/Interpreter.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
@@ -8,7 +9,7 @@ let run: (line: string) => string[];
 
 beforeEach(() => {
   fs = new InMemoryFileSystem();
-  const interpreter = new Interpreter(new Editor(fs));
+  const interpreter = TestKernel.interpreter(TestKernel.editor(fs));
   run = (line) => interpreter.run(line);
 });
 
@@ -131,12 +132,12 @@ describe('save / read semantics', () => {
   });
 
   it('save requires a document', () => {
-    const fresh = new Interpreter(new Editor(new InMemoryFileSystem()));
+    const fresh = TestKernel.interpreter(TestKernel.editor(new InMemoryFileSystem()));
     expect(fresh.run('save x.svg')).toEqual(["error: no document. use 'init' or 'read' first"]);
   });
 
   it('read works as the very first command', () => {
-    const fresh = new Interpreter(new Editor(new InMemoryFileSystem({ 'o.svg': OTHER_SVG })));
+    const fresh = TestKernel.interpreter(TestKernel.editor(new InMemoryFileSystem({ 'o.svg': OTHER_SVG })));
     expect(fresh.run('read o.svg').at(-1)).toBe('read o.svg (7 elements)');
     expect(fresh.run('tree')[0]).toBe('svg (400x300)');
   });

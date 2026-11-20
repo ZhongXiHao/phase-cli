@@ -1,5 +1,4 @@
 import { Shape } from './Shape.js';
-import { ShapeSpec } from './ShapeSpec.js';
 import { ShapeState } from './ShapeState.js';
 
 /**
@@ -15,10 +14,6 @@ export class Group extends Shape {
     private _transform?: string,
   ) {
     super(id);
-  }
-
-  static spec(): ShapeSpec {
-    return new ShapeSpec('g', '<id>', [], [], (id, a) => new Group(id, a.optionalText('transform')));
   }
 
   get kind(): string {

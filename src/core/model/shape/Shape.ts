@@ -31,6 +31,11 @@ export abstract class Shape implements ShapeView {
 
   abstract get kind(): string;
 
+  /** 序列化后的元素名；默认与 kind 相同，复合图形可重写。 */
+  get tag(): string {
+    return this.kind;
+  }
+
   get isContainer(): boolean {
     return false;
   }
@@ -89,9 +94,25 @@ export abstract class Shape implements ShapeView {
     throw new NotAContainerError(this.id);
   }
 
-  /** 能否被 ungroup；容器为 true，复合图形（如后续的 box）为 false，叶子无意义。 */
+  /** 能否被 ungroup；容器为 true，复合图形（如 box）为 false，叶子无意义。 */
   canUngroup(): boolean {
     return false;
+  }
+
+  /**
+   * 结构不变量钩子：用户命令（delete / addto / group）要把 child 从本容器摘走之前调用，
+   * 在任何修改之前抛出领域错误即可拒绝。默认允许；复合图形借此保护必要的子部件。
+   */
+  assertDetachable(_child: Shape): void {}
+
+  /** 创建反馈里追加的组成说明，如 box 的 `(g#n1 + rect#n1-rect + text#n1-label)`；普通图形没有。 */
+  compositionNote(): string | undefined {
+    return undefined;
+  }
+
+  /** 自身及全部子孙的 id，先序。 */
+  subtreeIds(): string[] {
+    return [this.id, ...this.children().flatMap((child) => child.subtreeIds())];
   }
 
   // ---- 几何变换 ----

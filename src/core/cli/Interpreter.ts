@@ -1,6 +1,7 @@
 import type { Editor } from '../app/Editor.js';
 import { DomainError } from '../model/errors/DomainError.js';
-import { CommandTable } from './CommandTable.js';
+import type { CliExtensions } from './CliExtensions.js';
+import type { CommandContext } from './CommandContext.js';
 import { Tokenizer } from './Tokenizer.js';
 
 /**
@@ -9,19 +10,25 @@ import { Tokenizer } from './Tokenizer.js';
  */
 export class Interpreter {
   private readonly tokenizer = new Tokenizer();
-  private readonly table: CommandTable;
+  private readonly context: CommandContext;
 
   constructor(
-    private readonly editor: Editor,
+    editor: Editor,
+    private readonly extensions: CliExtensions,
     onExit: () => void = () => {},
   ) {
-    this.table = CommandTable.standard(onExit);
+    this.context = {
+      editor,
+      commands: () => extensions.commands.all(),
+      treeDecorators: () => extensions.decorators.all(),
+      requestExit: onExit,
+    };
   }
 
   run(line: string): string[] {
     try {
       const tokens = this.tokenizer.tokenize(line);
-      return tokens.length === 0 ? [] : this.table.dispatch(tokens, this.editor);
+      return tokens.length === 0 ? [] : this.extensions.commands.dispatch(tokens, this.context);
     } catch (error) {
       if (error instanceof DomainError) {
         return [`error: ${error.message}`];

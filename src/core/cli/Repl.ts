@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 import type { Editor } from '../app/Editor.js';
+import type { CliExtensions } from './CliExtensions.js';
 import { Interpreter } from './Interpreter.js';
 import type { ReplOptions } from './ReplOptions.js';
 
@@ -14,11 +15,12 @@ export class Repl {
 
   constructor(
     editor: Editor,
+    extensions: CliExtensions,
     private readonly input: Readable,
     private readonly output: Writable,
     private readonly options: ReplOptions = { echoInput: false, interactive: false },
   ) {
-    this.interpreter = new Interpreter(editor, () => this.stop());
+    this.interpreter = new Interpreter(editor, extensions, () => this.stop());
   }
 
   /** 运行到输入结束或收到 exit。 */

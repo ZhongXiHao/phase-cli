@@ -1,4 +1,5 @@
 import { Readable, Writable } from 'node:stream';
+import { TestKernel } from '../support/TestKernel.js';
 import { describe, expect, it } from 'vitest';
 import { Editor } from '../../src/core/app/Editor.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
@@ -12,7 +13,7 @@ async function transcript(script: string, echoInput = true): Promise<string> {
       callback();
     },
   });
-  await new Repl(new Editor(new InMemoryFileSystem()), Readable.from([script]), sink, { echoInput, interactive: false }).run();
+  await TestKernel.repl(TestKernel.editor(new InMemoryFileSystem()), Readable.from([script]), sink, { echoInput, interactive: false }).run();
   return out;
 }
 

@@ -21,6 +21,9 @@ export class AddToEdit implements EditCommand {
     }
 
     const oldParent = shape.parent as Shape;
+    if (oldParent !== container) {
+      oldParent.assertDetachable(shape);
+    }
     const oldIndex = oldParent.removeChild(shape);
     container.insertChild(shape);
 

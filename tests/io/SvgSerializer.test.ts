@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { TestKernel } from '../support/TestKernel.js';
 import { Editor } from '../../src/core/app/Editor.js';
 import { Interpreter } from '../../src/core/cli/Interpreter.js';
 import { SvgParser } from '../../src/core/io/SvgParser.js';
 import { SvgSerializer } from '../../src/core/io/SvgSerializer.js';
 import { Document } from '../../src/core/model/Document.js';
 import { Group } from '../../src/core/model/shape/Group.js';
-import { Text } from '../../src/core/model/shape/Text.js';
-import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
+import { Text } from '../../src/builtin/shapes/Text.js';
+import type { ShapeRegistry } from '../../src/core/model/extension/ShapeRegistry.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
 
 function build(...lines: string[]): { fs: InMemoryFileSystem; run: (line: string) => string[] } {
   const fs = new InMemoryFileSystem();
-  const interpreter = new Interpreter(new Editor(fs));
+  const interpreter = TestKernel.interpreter(TestKernel.editor(fs));
   lines.forEach((line) => interpreter.run(line));
   return { fs, run: (line) => interpreter.run(line) };
 }
@@ -59,7 +60,7 @@ describe('SvgSerializer', () => {
     doc.root.insertChild(new Text('t"1', 1, 2, 'a < b & c > d'));
     const xml = new SvgSerializer().serialize(doc);
     expect(xml).toContain('<text id="t&quot;1" x="1" y="2">a &lt; b &amp; c &gt; d</text>');
-    const back = new SvgParser(ShapeFactory.withBuiltIns()).parse(xml).document;
+    const back = new SvgParser(TestKernel.shapes()).parse(xml).document;
     expect(back.find('t"1').textContent()).toBe('a < b & c > d');
   });
 

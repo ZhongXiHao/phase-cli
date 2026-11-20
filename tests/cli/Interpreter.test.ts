@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { TestKernel } from '../support/TestKernel.js';
 import { Editor } from '../../src/core/app/Editor.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
 import { Interpreter } from '../../src/core/cli/Interpreter.js';
@@ -6,7 +7,7 @@ import { Interpreter } from '../../src/core/cli/Interpreter.js';
 let interpreter: Interpreter;
 
 beforeEach(() => {
-  interpreter = new Interpreter(new Editor(new InMemoryFileSystem()));
+  interpreter = TestKernel.interpreter(TestKernel.editor(new InMemoryFileSystem()));
 });
 
 /** 每项是 [输入, ...期望输出行]；逐条执行并断言，等价于对照规范的 transcript。 */
@@ -191,7 +192,7 @@ describe('tree and show', () => {
   });
 
   it('tree of an empty document is just the header', () => {
-    expect(new Interpreter(new Editor(new InMemoryFileSystem())).run('init 5 5')).toEqual(['canvas 5x5 created']);
+    expect(TestKernel.interpreter(TestKernel.editor(new InMemoryFileSystem())).run('init 5 5')).toEqual(['canvas 5x5 created']);
   });
 
   it('tree <id> shows only that subtree; a leaf shows one line', () => {
@@ -210,7 +211,7 @@ describe('tree and show', () => {
 describe('exit', () => {
   it('invokes the exit callback', () => {
     let exited = false;
-    const withExit = new Interpreter(new Editor(new InMemoryFileSystem()), () => {
+    const withExit = TestKernel.interpreter(TestKernel.editor(new InMemoryFileSystem()), () => {
       exited = true;
     });
     expect(withExit.run('exit')).toEqual([]);

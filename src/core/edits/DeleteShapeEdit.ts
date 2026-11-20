@@ -13,6 +13,7 @@ export class DeleteShapeEdit implements EditCommand {
   execute(): string {
     const shape = this.document.find(this.id);
     const parent = shape.parent as Shape;
+    parent.assertDetachable(shape);
     const index = parent.removeChild(shape);
     this.removed = { shape, parent, index };
     return `${shape.label()} deleted`;

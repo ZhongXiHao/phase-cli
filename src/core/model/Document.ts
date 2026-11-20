@@ -85,6 +85,18 @@ export class Document implements DocumentView {
     }
   }
 
+  /** 一棵即将加入文档的新子树：其中每个 id 既不能与文档已有 id 重复，也不能在子树内部重复。 */
+  assertSubtreeIdsFree(subtree: Shape): void {
+    const seen = new Set<string>();
+    for (const id of subtree.subtreeIds()) {
+      if (seen.has(id)) {
+        throw new IdAlreadyExistsError(id);
+      }
+      seen.add(id);
+      this.assertIdFree(id);
+    }
+  }
+
   isTopLevel(shape: Shape): boolean {
     return shape.parent === this.root;
   }

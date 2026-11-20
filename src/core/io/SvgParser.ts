@@ -2,19 +2,21 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import { Document } from '../model/Document.js';
 import { IdAlreadyExistsError } from '../model/errors/IdAlreadyExistsError.js';
 import type { Shape } from '../model/shape/Shape.js';
-import type { ShapeFactory } from '../model/shape/ShapeFactory.js';
+import type { ShapeProvider } from '../model/extension/ShapeProvider.js';
+import type { ShapeRegistry } from '../model/extension/ShapeRegistry.js';
 import { InvalidSvgError } from './InvalidSvgError.js';
 import type { ParseResult } from './ParseResult.js';
 
 /**
- * SVG 文本 → Document。元素按 ShapeFactory 里注册的类型创建；
- * 缺 id 的元素按"标签名 + 序号"补 id 并产生警告；不认识的元素整棵子树跳过并产生警告。
+ * SVG 文本 → Document。元素由 ShapeRegistry 选出的 ShapeProvider 创建（`data-kind` 优先，见 ShapeProvider）；
+ * 缺 id 的元素按"标签名 + 序号"补 id 并产生警告；不认识的元素整棵子树跳过并产生警告；
+ * 复合图形读回后校验不通过时，降级为同名元素的普通图形并产生警告。
  * 已知限制：图形类型不认识的属性（如 rx、font-size、opacity）在读入时丢弃。
  */
 export class SvgParser {
   private static readonly LENGTH = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(?:px)?\s*$/;
 
-  constructor(private readonly factory: ShapeFactory) {}
+  constructor(private readonly shapes: ShapeRegistry) {}
 
   parse(xml: string): ParseResult {
     const root = this.parseXml(xml);
@@ -62,7 +64,7 @@ export class SvgParser {
   /** 第一遍：收集全部显式 id，既检查重复，也避免自动补的 id 与文件里后出现的显式 id 撞车。 */
   private collectExplicitIds(parent: Element, used: Set<string>): void {
     for (const element of SvgParser.childElements(parent)) {
-      if (!this.factory.has(SvgParser.tagOf(element))) {
+      if (this.readerFor(element) === undefined) {
         continue;
       }
       const id = element.getAttribute('id');
@@ -80,7 +82,8 @@ export class SvgParser {
   private build(parent: Element, container: Shape, used: Set<string>, warnings: string[]): void {
     for (const element of SvgParser.childElements(parent)) {
       const tag = SvgParser.tagOf(element);
-      if (!this.factory.has(tag)) {
+      const provider = this.readerFor(element);
+      if (provider === undefined) {
         warnings.push(`warning: skipped unsupported element <${tag}>`);
         continue;
       }
@@ -91,12 +94,56 @@ export class SvgParser {
         warnings.push(`warning: assigned id ${id} to unnamed <${tag}>`);
       }
 
-      const shape = this.factory.createFromAttributes(tag, id, SvgParser.attributesOf(element));
-      container.insertChild(shape);
+      const dataKind = SvgParser.dataKindOf(element);
+      if (dataKind !== undefined && provider.type !== dataKind) {
+        warnings.push(`warning: no plugin for data-kind="${dataKind}" on <${tag} id="${id}">; read as plain <${tag}>`);
+      }
+
+      const attributes = SvgParser.attributesOf(element);
+      let shape = provider.fromElement(id, attributes);
       if (shape.isContainer) {
         this.build(element, shape, used, warnings);
       }
+      const problem = provider.checkReadback(shape);
+      if (problem !== undefined) {
+        shape = this.degrade(shape, tag, attributes, problem, warnings);
+      }
+      container.insertChild(shape);
     }
+  }
+
+  /** `data-kind` 指定且已注册的 provider 优先，否则按元素名找普通 provider。 */
+  private readerFor(element: Element): ShapeProvider | undefined {
+    return this.shapes.readerFor(SvgParser.tagOf(element), SvgParser.dataKindOf(element));
+  }
+
+  /**
+   * 复合图形不满足插件声明的不变量（如 box 缺子部件）：改用同名元素的普通 provider 重建，
+   * 已读入的子节点原样移过去；绝不留下不完整的复合图形。
+   */
+  private degrade(
+    shape: Shape,
+    tag: string,
+    attributes: ReadonlyMap<string, string>,
+    problem: string,
+    warnings: string[],
+  ): Shape {
+    const plain = this.shapes.readerFor(tag);
+    if (plain === undefined) {
+      throw new InvalidSvgError(`${problem}, and no plain <${tag}> reader is registered`);
+    }
+    const fallback = plain.fromElement(shape.id, attributes);
+    for (const child of [...shape.children()]) {
+      shape.removeChild(child);
+      fallback.insertChild(child);
+    }
+    warnings.push(`warning: ${problem}; read <${tag} id="${shape.id}"> as plain <${tag}>`);
+    return fallback;
+  }
+
+  private static dataKindOf(element: Element): string | undefined {
+    const kind = element.getAttribute('data-kind');
+    return kind === null || kind === '' ? undefined : kind;
   }
 
   /** 不带命名空间前缀的标签名。 */

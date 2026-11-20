@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { TestKernel } from '../support/TestKernel.js';
 import { Document } from '../../src/core/model/Document.js';
 import { Group } from '../../src/core/model/shape/Group.js';
-import { Rect } from '../../src/core/model/shape/Rect.js';
-import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
+import { Rect } from '../../src/builtin/shapes/Rect.js';
+import type { ShapeRegistry } from '../../src/core/model/extension/ShapeRegistry.js';
 import { IdAlreadyExistsError } from '../../src/core/model/errors/IdAlreadyExistsError.js';
 import { InvalidArgumentsError } from '../../src/core/model/errors/InvalidArgumentsError.js';
 import { InvalidCanvasSizeError } from '../../src/core/model/errors/InvalidCanvasSizeError.js';
@@ -86,7 +87,7 @@ describe('Document', () => {
 });
 
 describe('ShapeFactory', () => {
-  const factory = ShapeFactory.withBuiltIns();
+  const factory = TestKernel.shapes();
 
   it('creates each built-in type from CLI positional arguments', () => {
     expect(factory.create('rect', 'r1', ['10', '20', '100', '50', '#eee']).attributes()).toEqual([
@@ -132,10 +133,10 @@ describe('ShapeFactory', () => {
       ['fill', '#fff'],
       ['stroke-width', '2'],
     ]);
-    const rect = factory.createFromAttributes('rect', 'r', attrs);
+    const rect = factory.readerFor('rect')!.fromElement('r', attrs);
     expect(rect.describe()).toBe('x=0 y=0 w=10 h=5 fill=#fff');
     expect(rect.strokeWidth).toBe(2);
-    const g = factory.createFromAttributes('g', 'g1', new Map([['transform', 'translate(1,2)']]));
+    const g = factory.readerFor('g')!.fromElement('g1', new Map([['transform', 'translate(1,2)']]));
     expect(g.attributes()).toEqual([
       ['id', 'g1'],
       ['transform', 'translate(1,2)'],
@@ -143,10 +144,10 @@ describe('ShapeFactory', () => {
   });
 
   it('register is the extension point and rejects duplicates', () => {
-    const custom = ShapeFactory.withBuiltIns();
+    const custom = TestKernel.shapes();
     expect(custom.has('rect')).toBe(true);
     expect(custom.has('box')).toBe(false);
-    expect(() => custom.register(Group.spec())).toThrow('already registered');
+    expect(() => custom.register(custom.readerFor('g')!)).toThrow('already registered');
   });
 });
 

@@ -3,7 +3,7 @@ import { NumberCodec } from '../model/NumberCodec.js';
 import type { ShapeView } from '../model/shape/ShapeView.js';
 
 /**
- * Document → SVG 文本。只依赖 ShapeView 的 kind / attributes / textContent / children，
+ * Document → SVG 文本。只依赖 ShapeView 的 tag / attributes / textContent / children，
  * 不认识任何具体图形类，所以新增图形类型（包括后续插件）无需改这里。
  */
 export class SvgSerializer {
@@ -31,15 +31,15 @@ export class SvgSerializer {
     const children = shape.children();
 
     if (children.length === 0 && (text === null || text === '')) {
-      lines.push(`${indent}<${shape.kind}${attributes}/>`);
+      lines.push(`${indent}<${shape.tag}${attributes}/>`);
     } else if (children.length === 0) {
-      lines.push(`${indent}<${shape.kind}${attributes}>${SvgSerializer.escape(text as string)}</${shape.kind}>`);
+      lines.push(`${indent}<${shape.tag}${attributes}>${SvgSerializer.escape(text as string)}</${shape.tag}>`);
     } else {
-      lines.push(`${indent}<${shape.kind}${attributes}>`);
+      lines.push(`${indent}<${shape.tag}${attributes}>`);
       for (const child of children) {
         this.writeElement(child, depth + 1, lines);
       }
-      lines.push(`${indent}</${shape.kind}>`);
+      lines.push(`${indent}</${shape.tag}>`);
     }
   }
 

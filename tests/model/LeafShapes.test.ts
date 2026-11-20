@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Circle } from '../../src/core/model/shape/Circle.js';
-import { Ellipse } from '../../src/core/model/shape/Ellipse.js';
-import { Line } from '../../src/core/model/shape/Line.js';
-import { Rect } from '../../src/core/model/shape/Rect.js';
+import { Circle } from '../../src/builtin/shapes/Circle.js';
+import { Ellipse } from '../../src/builtin/shapes/Ellipse.js';
+import { Line } from '../../src/builtin/shapes/Line.js';
+import { Rect } from '../../src/builtin/shapes/Rect.js';
 import type { Shape } from '../../src/core/model/shape/Shape.js';
-import { Text } from '../../src/core/model/shape/Text.js';
+import { Text } from '../../src/builtin/shapes/Text.js';
 
 /**
  * 每种叶子图形走同一套检查：几何属性白名单、translate、scale、anchor、状态快照。

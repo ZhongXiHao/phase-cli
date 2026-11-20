@@ -15,8 +15,8 @@ import { SvgSerializer } from '../io/SvgSerializer.js';
 import { Document } from '../model/Document.js';
 import type { DocumentView } from '../model/DocumentView.js';
 import { NumberCodec } from '../model/NumberCodec.js';
-import { ShapeFactory } from '../model/shape/ShapeFactory.js';
 import type { ShapeView } from '../model/shape/ShapeView.js';
+import type { EditorExtensions } from './EditorExtensions.js';
 import { NoDocumentError } from './NoDocumentError.js';
 import { NoFilePathError } from './NoFilePathError.js';
 import { UndoNotAllowedError } from './UndoNotAllowedError.js';
@@ -36,9 +36,9 @@ export class Editor {
 
   constructor(
     private readonly fileSystem: FileSystem,
-    private readonly factory: ShapeFactory = ShapeFactory.withBuiltIns(),
+    private readonly extensions: EditorExtensions,
   ) {
-    this.parser = new SvgParser(factory);
+    this.parser = new SvgParser(extensions.shapes);
   }
 
   // ---- 文档类（执行后 undo/redo 禁止） ----
@@ -48,6 +48,7 @@ export class Editor {
     this.document = new Document(width, height);
     this.currentPath = null;
     this.afterIoCommand();
+    this.extensions.documentListeners.opened(this.document);
     return `canvas ${NumberCodec.format(width)}x${NumberCodec.format(height)} created`;
   }
 
@@ -57,6 +58,7 @@ export class Editor {
     this.document = document;
     this.currentPath = path;
     this.afterIoCommand();
+    this.extensions.documentListeners.opened(document);
     return [...warnings, `read ${path} (${document.elementCount()} elements)`];
   }
 
@@ -70,6 +72,7 @@ export class Editor {
     this.fileSystem.writeText(target, this.serializer.serialize(document));
     this.currentPath = target;
     this.afterIoCommand();
+    this.extensions.documentListeners.saved(document);
     return `saved to ${target} (${document.elementCount()} elements)`;
   }
 
@@ -88,7 +91,7 @@ export class Editor {
 
   createShape(type: string, id: string, args: readonly string[], containerId?: string): string {
     const document = this.requireDocument();
-    return this.edit(new CreateShapeEdit(document, this.factory, type, id, args, containerId));
+    return this.edit(new CreateShapeEdit(document, this.extensions.shapes, type, id, args, containerId));
   }
 
   delete(id: string): string {
@@ -104,7 +107,7 @@ export class Editor {
   }
 
   set(id: string, attribute: string, value: string): string {
-    return this.edit(new SetAttributeEdit(this.requireDocument(), id, attribute, value));
+    return this.edit(new SetAttributeEdit(this.requireDocument(), this.extensions.attributes, id, attribute, value));
   }
 
   group(newId: string, ids: readonly string[]): string {

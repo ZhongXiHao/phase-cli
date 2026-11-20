@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TestKernel } from '../support/TestKernel.js';
 import { Editor } from '../../src/core/app/Editor.js';
 import { Interpreter } from '../../src/core/cli/Interpreter.js';
 import { SvgSerializer } from '../../src/core/io/SvgSerializer.js';
@@ -156,8 +157,8 @@ function record(line: string, failed: boolean): void {
 function runSession(seed: number, steps: number): void {
   const g = new Gen(mulberry32(seed));
   const fs = new InMemoryFileSystem();
-  const editor = new Editor(fs);
-  const interpreter = new Interpreter(editor);
+  const editor = TestKernel.editor(fs);
+  const interpreter = TestKernel.interpreter(editor);
   const log: string[] = [];
   const where = (): string => `seed=${seed}\n${log.join('\n')}`;
 
@@ -220,7 +221,7 @@ function runSession(seed: number, steps: number): void {
   // 往返：保存、读回，tree 应相同，且不应产生警告
   const treeBefore = interpreter.run('tree');
   expect(interpreter.run('save rt.svg')[0], where()).toMatch(/^saved to rt\.svg/);
-  const reader = new Interpreter(new Editor(new InMemoryFileSystem({ 'rt.svg': fs.files.get('rt.svg') as string })));
+  const reader = TestKernel.interpreter(TestKernel.editor(new InMemoryFileSystem({ 'rt.svg': fs.files.get('rt.svg') as string })));
   const readResult = reader.run('read rt.svg');
   expect(readResult.filter((l) => l.startsWith('warning')), `unexpected warnings\n${where()}`).toEqual([]);
   expect(reader.run('tree'), `round trip changed the tree\n${where()}`).toEqual(treeBefore);
@@ -252,8 +253,8 @@ describe('random sessions (property-based, deterministic seeds)', () => {
     for (let seed = 5000; seed < 5100; seed++) {
       const g = new Gen(mulberry32(seed));
       const fs = new InMemoryFileSystem();
-      const editor = new Editor(fs);
-      const interpreter = new Interpreter(editor);
+      const editor = TestKernel.editor(fs);
+      const interpreter = TestKernel.interpreter(editor);
       interpreter.run('init 640 480');
       for (let i = 0; i < 40; i++) {
         interpreter.run(randomCommand(g, editor));
@@ -261,7 +262,7 @@ describe('random sessions (property-based, deterministic seeds)', () => {
       interpreter.run('save one.svg');
       const first = fs.files.get('one.svg') as string;
 
-      const reader = new Editor(new InMemoryFileSystem({ 'one.svg': first }));
+      const reader = TestKernel.editor(new InMemoryFileSystem({ 'one.svg': first }));
       reader.read('one.svg');
       const again = new SvgSerializer().serialize(reader.documentView());
       expect(again, `seed=${seed}`).toBe(first);

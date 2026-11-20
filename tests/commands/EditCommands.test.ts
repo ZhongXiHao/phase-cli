@@ -167,7 +167,7 @@ describe('SetAttributeEdit', () => {
   });
 
   it('text content: messages match the spec transcript', () => {
-    expect(ed.run(new SetAttributeEdit(ed.document, 'title', 'text', 'My Diagram v2'))).toBe(
+    expect(ed.run(new SetAttributeEdit(ed.document, ed.handlers, 'title', 'text', 'My Diagram v2'))).toBe(
       'text#title updated: text="My Diagram v2"',
     );
     expect(ed.history.undo()).toBe('text#title updated: text="My Diagram"');
@@ -175,22 +175,22 @@ describe('SetAttributeEdit', () => {
   });
 
   it('geometry and style attributes', () => {
-    expect(ed.run(new SetAttributeEdit(ed.document, 'a', 'width', '99'))).toBe('rect#a updated: width=99');
-    expect(ed.run(new SetAttributeEdit(ed.document, 'a', 'stroke-width', '3'))).toBe(
+    expect(ed.run(new SetAttributeEdit(ed.document, ed.handlers, 'a', 'width', '99'))).toBe('rect#a updated: width=99');
+    expect(ed.run(new SetAttributeEdit(ed.document, ed.handlers, 'a', 'stroke-width', '3'))).toBe(
       'rect#a updated: stroke-width=3',
     );
   });
 
   it('undo of a previously unset attribute removes it again', () => {
     const before = ed.snapshot();
-    ed.run(new SetAttributeEdit(ed.document, 'b', 'fill', 'blue'));
+    ed.run(new SetAttributeEdit(ed.document, ed.handlers, 'b', 'fill', 'blue'));
     expect(ed.history.undo()).toBe('rect#b restored: fill');
     expect(ed.snapshot()).toBe(before);
   });
 
   it('on a container, style propagates and undo gives each child its own old value back', () => {
     const before = ed.snapshot();
-    expect(ed.run(new SetAttributeEdit(ed.document, 'g1', 'fill', 'green'))).toBe('g#g1 updated: fill=green');
+    expect(ed.run(new SetAttributeEdit(ed.document, ed.handlers, 'g1', 'fill', 'green'))).toBe('g#g1 updated: fill=green');
     expect(ed.document.find('a').attributes()).toContainEqual(['fill', 'green']);
     expect(ed.document.find('b').attributes()).toContainEqual(['fill', 'green']);
     ed.history.undo();
@@ -198,11 +198,11 @@ describe('SetAttributeEdit', () => {
   });
 
   it('error cases leave everything untouched', () => {
-    expectFailsWithoutChange(new SetAttributeEdit(ed.document, 'a', 'bogus', '1'), 'unknown attribute: bogus');
-    expectFailsWithoutChange(new SetAttributeEdit(ed.document, 'a', 'r', '1'), 'unknown attribute: r');
-    expectFailsWithoutChange(new SetAttributeEdit(ed.document, 'a', 'width', 'x'), 'invalid number: x');
-    expectFailsWithoutChange(new SetAttributeEdit(ed.document, 'g1', 'x', '1'), 'unknown attribute: x');
-    expectFailsWithoutChange(new SetAttributeEdit(ed.document, 'g1', 'stroke-width', 'x'), 'invalid number: x');
-    expectFailsWithoutChange(new SetAttributeEdit(ed.document, 'zz', 'fill', 'red'), 'no such shape: zz');
+    expectFailsWithoutChange(new SetAttributeEdit(ed.document, ed.handlers, 'a', 'bogus', '1'), 'unknown attribute: bogus');
+    expectFailsWithoutChange(new SetAttributeEdit(ed.document, ed.handlers, 'a', 'r', '1'), 'unknown attribute: r');
+    expectFailsWithoutChange(new SetAttributeEdit(ed.document, ed.handlers, 'a', 'width', 'x'), 'invalid number: x');
+    expectFailsWithoutChange(new SetAttributeEdit(ed.document, ed.handlers, 'g1', 'x', '1'), 'unknown attribute: x');
+    expectFailsWithoutChange(new SetAttributeEdit(ed.document, ed.handlers, 'g1', 'stroke-width', 'x'), 'invalid number: x');
+    expectFailsWithoutChange(new SetAttributeEdit(ed.document, ed.handlers, 'zz', 'fill', 'red'), 'no such shape: zz');
   });
 });

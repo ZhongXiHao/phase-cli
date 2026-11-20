@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Circle } from '../../src/core/model/shape/Circle.js';
-import { Ellipse } from '../../src/core/model/shape/Ellipse.js';
+import { Circle } from '../../src/builtin/shapes/Circle.js';
+import { Ellipse } from '../../src/builtin/shapes/Ellipse.js';
 import { Group } from '../../src/core/model/shape/Group.js';
-import { Line } from '../../src/core/model/shape/Line.js';
-import { Rect } from '../../src/core/model/shape/Rect.js';
-import { Text } from '../../src/core/model/shape/Text.js';
+import { Line } from '../../src/builtin/shapes/Line.js';
+import { Rect } from '../../src/builtin/shapes/Rect.js';
+import { Text } from '../../src/builtin/shapes/Text.js';
 import { InvalidNumberError } from '../../src/core/model/errors/InvalidNumberError.js';
 import { InvalidScaleFactorError } from '../../src/core/model/errors/InvalidScaleFactorError.js';
 import { NotAContainerError } from '../../src/core/model/errors/NotAContainerError.js';
