@@ -114,9 +114,77 @@ VSCODE_EXE="<VSCode 安装目录>/Code.exe" npm test
 
 | Phase 1 模块 | 能否复用 | 理由 |
 |---|---|---|
-| [`SvgParser`](../src/io/SvgParser.ts) | 否 | ① 产出的 `Document` / `Shape` 不保留源码位置，大纲没法定位；② 不认识的元素（`defs`、`path`、`style` 等）在 `build()` 里整棵子树跳过，大纲会缺节点；③ 缺 id 的元素会被 `freshId()` 自动补 id（如 `text1`），大纲会显示源码里根本不存在的 `text#text1`，而题目要求这种情况只显示 `text`；④ XML 不合法时 `parseXml()` 抛出 `InvalidSvgError`。这一点虽然与大纲"不完整就清空"的策略相容，但它还会检查重复 id、只接受六种图形，对大纲来说过严 |
+| [`SvgParser`](../src/core/io/SvgParser.ts) | 否 | ① 产出的 `Document` / `Shape` 不保留源码位置，大纲没法定位；② 不认识的元素（`defs`、`path`、`style` 等）在 `build()` 里整棵子树跳过，大纲会缺节点；③ 缺 id 的元素会被 `freshId()` 自动补 id（如 `text1`），大纲会显示源码里根本不存在的 `text#text1`，而题目要求这种情况只显示 `text`；④ XML 不合法时 `parseXml()` 抛出 `InvalidSvgError`。这一点虽然与大纲"不完整就清空"的策略相容，但它还会检查重复 id、只接受六种图形，对大纲来说过严 |
 | `@xmldom/xmldom`（Phase 1 的依赖） | 部分 | 开启 locator 后，元素能带上 `lineNumber` / `columnNumber`，但只有开始位置，没有结束位置，大纲的 `range` 需要另外计算；它的错误恢复行为也不容易精确控制。所以 A.2 改为自写约 200 行的扫描器 |
-| [`Document`](../src/model/Document.ts)、`Shape` 层次、`ShapeFactory` | 否 | 只覆盖六种图形；`Shape` 不记录源码区间；构造时就校验几何参数，半截内容建不出对象 |
-| [`ShapeView.label()`](../src/model/shape/ShapeView.ts) 的命名约定 | 借鉴 | Phase 1 就用 `rect#r1` 表示有 id 的节点，`OutlineNode.label` 沿用了"`标签名#id`"的格式。但 Phase 1 每个图形都有 id，没有"无 id 只显示标签名"这个分支 |
-| [`TreeRenderer.walk()`](../src/cli/TreeRenderer.ts) 的深度优先递归 | 借鉴 | 遍历方式相同（按子节点顺序递归）。`SvgOutlineProvider.toSymbol()` 也是同样的递归，只是输出由"带前缀的文本行"换成了 `DocumentSymbol.children` |
+| [`Document`](../src/core/model/Document.ts)、`Shape` 层次、`ShapeFactory` | 否 | 只覆盖六种图形；`Shape` 不记录源码区间；构造时就校验几何参数，半截内容建不出对象 |
+| [`ShapeView.label()`](../src/core/model/shape/ShapeView.ts) 的命名约定 | 借鉴 | Phase 1 就用 `rect#r1` 表示有 id 的节点，`OutlineNode.label` 沿用了"`标签名#id`"的格式。但 Phase 1 每个图形都有 id，没有"无 id 只显示标签名"这个分支 |
+| [`TreeRenderer.walk()`](../src/core/cli/TreeRenderer.ts) 的深度优先递归 | 借鉴 | 遍历方式相同（按子节点顺序递归）。`SvgOutlineProvider.toSymbol()` 也是同样的递归，只是输出由"带前缀的文本行"换成了 `DocumentSymbol.children` |
 | `FileSystem` / `NodeFileSystem` | 不需要 | 文本由 VSCode 的 `TextDocument` 提供，判断文件类型用的是 VSCode 自己的 `workspace.fs` |
+
+## 第二部分：CLI 插件式重构
+
+> 进度：节点「框架可扩展」。`stats` / `dir`、`box`、两个树标签、配置加载器在后续节点补充。
+
+### B.0 目录与三类代码
+
+```text
+src/
+├── core/        内核：只依赖自己；对插件公开的 API 只有 src/core/index.ts
+│   ├── model/     领域模型；model/extension/ 是 ShapeProvider、AttributeHandler 两个扩展点及其注册表
+│   ├── edits/     可撤销的编辑（EditCommand + History；Phase 1 的 commands/ 改名而来）
+│   ├── io/        SVG 序列化 / 读回（读回经 ShapeRegistry 选 provider）
+│   ├── app/       Editor 门面、DocumentListener
+│   ├── cli/       Command、TreeDecorator 两个扩展点及其注册表；Interpreter、Repl、TreeRenderer
+│   └── plugin/    Plugin、PluginContext、PluginHost（唯一的注册与校验路径）
+├── builtin/     内置插件：shapes/（rect circle ellipse line text g）、commands/（Phase 1 的 20 条命令）
+├── host/        装配处：Application（PluginHost + 内置插件 + Editor/Repl）
+└── main.ts      组合根（方式 A 的插件清单在这里）
+plugins/         可选插件包（后续节点）
+```
+
+依赖规则由 `npm run deps`（dependency-cruiser）检查：内核不得依赖 `src/builtin`、`src/host`、`plugins`；插件只能导入 `src/core/index.ts`，彼此之间互不依赖；内核内部仍按 model ← edits / io ← app ← cli ← plugin 单向分层。
+
+**内核不按名字枚举**：Phase 1 的两处名字分派（`CommandTable.standard()` 里的命令清单、`ShapeFactory.withBuiltIns()` 里的图形清单）都已删除。`CommandRegistry` 与 `ShapeRegistry` 新建时为空，内容全部由插件经 `PluginHost.install` 注册，内置的 20 条命令与 6 种图形也不例外（`BuiltinCommandsPlugin`、`BuiltinShapesPlugin`）。
+
+### B.1 扩展点清单
+
+| | `ShapeProvider` | `Command` | `TreeDecorator` | `AttributeHandler` |
+|---|---|---|---|---|
+| 定义 | [model/extension/ShapeProvider.ts](../src/core/model/extension/ShapeProvider.ts) | [cli/Command.ts](../src/core/cli/Command.ts) | [cli/TreeDecorator.ts](../src/core/cli/TreeDecorator.ts) | [model/extension/AttributeHandler.ts](../src/core/model/extension/AttributeHandler.ts) |
+| 职责 | 一种图形类型：`create` 的参数解析与构造（`create`）、读回（`fromElement`）、读回后的不变量校验（`checkReadback`） | 一条命令：命令名、用法、help 文案、执行（`run`） | 结构树每行行尾的一个标签（`decorate`） | 某些属性在某类图形上的领域语义（`apply`），带作用范围 `scope` |
+| 注册表 | `ShapeRegistry` | `CommandRegistry` | `TreeDecoratorRegistry` | `AttributeHandlerRegistry` |
+| 内核调用处 | `ShapeRegistry.create()` ← `CreateShapeEdit.execute()`；`ShapeRegistry.readerFor()`、`provider.fromElement()`、`provider.checkReadback()` ← `SvgParser.build()` | `CommandRegistry.dispatch()` ← `Interpreter.run()` | `TreeRenderer.labelsFor()` ← `renderDocument()` / `renderSubtree()` / `walk()` | `AttributeHandlerRegistry.resolve()` 与 `handler.apply()` ← `SetAttributeEdit.execute()` |
+| 已有实现 | `ShapeSpec`（便捷实现）× 6：`BuiltinShapesPlugin` 中的 rect circle ellipse line text g | `ArgCountCommand`（便捷基类）× 20：`BuiltinCommandsPlugin` | （后续：`modified-star`、`(box)`） | （后续：box 的 `fill` / `label`） |
+| 不装可选扩展时 | 只有六种图形；`create box` 报 `unknown shape type: box (is the plugin loaded?)`；读到 `data-kind="box"` 降级为普通 `g` 并警告 | 只有 Phase 1 的 20 条命令；`stats` / `dir` 报 unknown command | 没有标签，`tree` 输出与 Phase 1 逐字节相同 | `set` 完全按 Phase 1 白名单规则 |
+| 违反契约时 | 类型名重复：安装时 `duplicate registration: shapes/<type>`；`create` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，文档不变；新子树内任一 id 冲突 → `id already exists`，整条命令不留痕迹；`checkReadback` 不通过 → 降级为普通元素并 `warning:` | 命令名重复：`duplicate registration: commands/<name>`；`run` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，会话继续 | 名字重复：`duplicate registration: decorators/<name>`；`decorate` 抛异常 → 本次 `tree` 输出 `error: internal: …`，文档不变 | 名字重复：`duplicate registration: attributes/<name>`；与已注册处理器同属性、同特异性、范围重叠 → 安装时 `attribute handler conflict: …`；`apply` 抛错或越出目标子树 → 恢复快照、报错、不入 undo 栈、不转入白名单规则 |
+
+插件机制本身（[plugin/](../src/core/plugin/)）：
+
+| | 说明 |
+|---|---|
+| `Plugin` | `name` + `activate(context)`；只做注册 |
+| `PluginContext` | 四个 `register*` + `addDocumentListener` + `options` + `shapeTypes()` |
+| `PluginHost.install(plugin, { options, manifest })` | 两种装配方式共用的唯一路径：暂存 → `activate` → 查重 → 处理器冲突 → 清单比较（给出时）→ 整体提交。任何一步失败抛 `PluginInstallError`，该插件的暂存注册全部丢弃，已安装插件不受影响 |
+| 失败信息 | `plugin failed to activate: <name> (<reason>)`、`duplicate registration: <category>/<name>`、`attribute handler conflict: …`、`plugin manifest mismatch: <name> (declared: …, registered: …)` |
+
+### B.2 为复合图形预留的内核钩子
+
+`box` 接入时内核改动必须为 0，因此本节点就把它需要的钩子全部放进内核，并用测试替身 `fbox`（[tests/support/FakeBoxPlugin.ts](../tests/support/FakeBoxPlugin.ts)，只使用 `src/core/index.ts`）逐项验证（[tests/core/CompositeHooks.test.ts](../tests/core/CompositeHooks.test.ts)）：
+
+| 需要 | 内核钩子 |
+|---|---|
+| 树显示 `g#n1`，命令反馈显示 `box#n1` | `ShapeView.tag`（元素名）与 `kind`（类型名）分开；序列化与树按 `tag`，`label()` 按 `kind` |
+| 创建反馈 `box#n1 created (g#n1 + rect#n1-rect + text#n1-label)` | `Shape.compositionNote()` |
+| 创建前检查整棵新子树的 id | `Document.assertSubtreeIdsFree()` ← `CreateShapeEdit` |
+| `data-kind` 读回、未装插件时降级 | `ShapeProvider.type / elementName` + `ShapeRegistry.readerFor(elementName, dataKind)` |
+| 缺子部件时不生成不完整的 box | `ShapeProvider.checkReadback()` + `SvgParser.degrade()` |
+| 不能用 `delete` / `addto` / `group` 摘走必要子部件 | `Shape.assertDetachable(child)` ← `DeleteShapeEdit`、`AddToEdit`、`GroupEdit` |
+| `ungroup` 拒绝 | Phase 1 已有的 `Shape.canUngroup()` |
+| `fill` / `label` 的领域语义 | `AttributeHandler` + `AttributeTarget` |
+| `(box)` 标签 | `TreeDecorator` |
+| `modified-star` 需要知道"打开 / 保存" | `DocumentListener`（`PluginContext.addDocumentListener`） |
+
+### B.3 兼容性验证
+
+- Phase 1 的 228 条测试全部保留并通过（只改了 import 路径与构造方式：`tests/support/TestKernel.ts` 用内置插件装配）。
+- 会话回放：`npm run transcripts -- final` 在 tag `final` 的工作树与当前版本（`--builtin-only`）上分别回放 [doc/transcript/cli-1.txt](transcript/cli-1.txt)（§6 会话 + help + 几条错误路径）与 [cli-1-flowchart.txt](transcript/cli-1-flowchart.txt)（§6.1 版本 A），两次输出逐字节相同。预期输出存于 [doc/transcript/expected/](transcript/expected/)。
