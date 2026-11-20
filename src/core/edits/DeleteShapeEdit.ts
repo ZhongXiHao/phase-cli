@@ -1,8 +1,8 @@
 import type { Document } from '../model/Document.js';
 import type { Shape } from '../model/shape/Shape.js';
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 
-export class DeleteShapeCommand implements Command {
+export class DeleteShapeEdit implements EditCommand {
   private removed: { shape: Shape; parent: Shape; index: number } | null = null;
 
   constructor(

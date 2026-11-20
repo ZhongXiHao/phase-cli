@@ -1,8 +1,8 @@
-import type { Command } from '../../src/commands/Command.js';
-import { History } from '../../src/commands/History.js';
-import { Document } from '../../src/model/Document.js';
-import { ShapeFactory } from '../../src/model/shape/ShapeFactory.js';
-import type { ShapeView } from '../../src/model/shape/ShapeView.js';
+import type { EditCommand } from '../../src/core/edits/EditCommand.js';
+import { History } from '../../src/core/edits/History.js';
+import { Document } from '../../src/core/model/Document.js';
+import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
+import type { ShapeView } from '../../src/core/model/shape/ShapeView.js';
 
 /** 测试用的小夹具：一份文档 + 工厂 + 历史，以及整棵树的文本快照。 */
 export class TestEditor {
@@ -10,7 +10,7 @@ export class TestEditor {
   readonly factory = ShapeFactory.withBuiltIns();
   readonly history = new History();
 
-  run(command: Command): string {
+  run(command: EditCommand): string {
     return this.history.run(command);
   }
 

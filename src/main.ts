@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
-import { Editor } from './app/Editor.js';
-import { Repl } from './cli/Repl.js';
-import { NodeFileSystem } from './io/NodeFileSystem.js';
+import { Editor } from './core/app/Editor.js';
+import { Repl } from './core/cli/Repl.js';
+import { NodeFileSystem } from './core/io/NodeFileSystem.js';
 
 /**
  * 组合根：装配 Editor 与 Repl，并决定输入来源。

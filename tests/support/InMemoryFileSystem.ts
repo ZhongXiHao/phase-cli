@@ -1,6 +1,6 @@
-import type { FileSystem } from '../../src/io/FileSystem.js';
-import { FileReadError } from '../../src/io/FileReadError.js';
-import { FileWriteError } from '../../src/io/FileWriteError.js';
+import type { FileSystem } from '../../src/core/io/FileSystem.js';
+import { FileReadError } from '../../src/core/io/FileReadError.js';
+import { FileWriteError } from '../../src/core/io/FileWriteError.js';
 
 /** 测试用的内存文件系统；`readOnly` 里的路径写入时失败。 */
 export class InMemoryFileSystem implements FileSystem {

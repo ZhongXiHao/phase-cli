@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Tokenizer } from '../../src/cli/Tokenizer.js';
+import { Tokenizer } from '../../src/core/cli/Tokenizer.js';
 
 const tokenize = (line: string): string[] => new Tokenizer().tokenize(line);
 

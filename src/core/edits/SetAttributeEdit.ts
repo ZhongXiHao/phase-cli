@@ -1,9 +1,9 @@
 import type { Document } from '../model/Document.js';
 import type { Shape } from '../model/shape/Shape.js';
 import type { ShapeState } from '../model/shape/ShapeState.js';
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 
-export class SetAttributeCommand implements Command {
+export class SetAttributeEdit implements EditCommand {
   private target: { shape: Shape; before: ShapeState; oldValue: string | undefined } | null = null;
 
   constructor(
@@ -16,7 +16,7 @@ export class SetAttributeCommand implements Command {
   execute(): string {
     const shape = this.document.find(this.id);
     const before = shape.captureState();
-    const oldValue = SetAttributeCommand.valueOf(shape, this.attribute);
+    const oldValue = SetAttributeEdit.valueOf(shape, this.attribute);
     shape.setAttribute(this.attribute, this.value);
     this.target = { shape, before, oldValue };
     return `${shape.label()} updated: ${this.assignment(this.value)}`;

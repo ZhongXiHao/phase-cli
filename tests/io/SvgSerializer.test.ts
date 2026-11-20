@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Editor } from '../../src/app/Editor.js';
-import { Interpreter } from '../../src/cli/Interpreter.js';
-import { SvgParser } from '../../src/io/SvgParser.js';
-import { SvgSerializer } from '../../src/io/SvgSerializer.js';
-import { Document } from '../../src/model/Document.js';
-import { Group } from '../../src/model/shape/Group.js';
-import { Text } from '../../src/model/shape/Text.js';
-import { ShapeFactory } from '../../src/model/shape/ShapeFactory.js';
+import { Editor } from '../../src/core/app/Editor.js';
+import { Interpreter } from '../../src/core/cli/Interpreter.js';
+import { SvgParser } from '../../src/core/io/SvgParser.js';
+import { SvgSerializer } from '../../src/core/io/SvgSerializer.js';
+import { Document } from '../../src/core/model/Document.js';
+import { Group } from '../../src/core/model/shape/Group.js';
+import { Text } from '../../src/core/model/shape/Text.js';
+import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
 
 function build(...lines: string[]): { fs: InMemoryFileSystem; run: (line: string) => string[] } {

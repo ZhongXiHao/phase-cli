@@ -1,10 +1,10 @@
 import { CannotGroupIntoDescendantError } from '../model/errors/CannotGroupIntoDescendantError.js';
 import type { Document } from '../model/Document.js';
 import type { Shape } from '../model/shape/Shape.js';
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 
 /** 把已有图形移入容器，作为最后一个子节点。 */
-export class AddToCommand implements Command {
+export class AddToEdit implements EditCommand {
   private done: { shape: Shape; container: Shape; oldParent: Shape; oldIndex: number } | null = null;
 
   constructor(

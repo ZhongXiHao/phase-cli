@@ -1,14 +1,14 @@
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 import { NothingToRedoError } from './NothingToRedoError.js';
 import { NothingToUndoError } from './NothingToUndoError.js';
 
-/** 撤销栈与重做栈。一条 Command = 一个 undo 单元；执行抛错的命令不会入栈。 */
+/** 撤销栈与重做栈。一条 EditCommand = 一个 undo 单元；执行抛错的命令不会入栈。 */
 export class History {
-  private readonly undoStack: Command[] = [];
-  private readonly redoStack: Command[] = [];
+  private readonly undoStack: EditCommand[] = [];
+  private readonly redoStack: EditCommand[] = [];
 
   /** 执行并记录；成功后 redo 栈清空（undo 后若有新编辑，redo 不再可用）。 */
-  run(command: Command): string {
+  run(command: EditCommand): string {
     const message = command.execute();
     this.undoStack.push(command);
     this.redoStack.length = 0;

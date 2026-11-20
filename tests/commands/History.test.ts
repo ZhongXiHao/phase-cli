@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Command } from '../../src/commands/Command.js';
-import { History } from '../../src/commands/History.js';
+import type { EditCommand } from '../../src/core/edits/EditCommand.js';
+import { History } from '../../src/core/edits/History.js';
 
-class CountingCommand implements Command {
+class CountingCommand implements EditCommand {
   constructor(
     private readonly log: string[],
     private readonly name: string,

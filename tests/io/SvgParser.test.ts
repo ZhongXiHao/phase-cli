@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SvgParser } from '../../src/io/SvgParser.js';
-import { ShapeFactory } from '../../src/model/shape/ShapeFactory.js';
-import { TreeRenderer } from '../../src/cli/TreeRenderer.js';
+import { SvgParser } from '../../src/core/io/SvgParser.js';
+import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
+import { TreeRenderer } from '../../src/core/cli/TreeRenderer.js';
 
 const parser = new SvgParser(ShapeFactory.withBuiltIns());
 const tree = (xml: string): string[] => new TreeRenderer().renderDocument(parser.parse(xml).document);

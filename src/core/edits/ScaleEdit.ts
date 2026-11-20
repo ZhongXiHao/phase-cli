@@ -2,9 +2,9 @@ import { NumberCodec } from '../model/NumberCodec.js';
 import type { Document } from '../model/Document.js';
 import type { Shape } from '../model/shape/Shape.js';
 import type { ShapeState } from '../model/shape/ShapeState.js';
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 
-export class ScaleCommand implements Command {
+export class ScaleEdit implements EditCommand {
   private target: { shape: Shape; before: ShapeState } | null = null;
 
   constructor(

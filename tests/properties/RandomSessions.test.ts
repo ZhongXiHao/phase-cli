@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Editor } from '../../src/app/Editor.js';
-import { Interpreter } from '../../src/cli/Interpreter.js';
-import { SvgSerializer } from '../../src/io/SvgSerializer.js';
-import type { Document } from '../../src/model/Document.js';
+import { Editor } from '../../src/core/app/Editor.js';
+import { Interpreter } from '../../src/core/cli/Interpreter.js';
+import { SvgSerializer } from '../../src/core/io/SvgSerializer.js';
+import type { Document } from '../../src/core/model/Document.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
 
 /**

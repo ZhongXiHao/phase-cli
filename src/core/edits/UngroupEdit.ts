@@ -3,10 +3,10 @@ import { CannotUngroupTopLevelError } from '../model/errors/CannotUngroupTopLeve
 import { NotAContainerError } from '../model/errors/NotAContainerError.js';
 import type { Document } from '../model/Document.js';
 import type { Shape } from '../model/shape/Shape.js';
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 
 /** 解散容器：子图形提升到容器原来的父级，占据容器原来的位置。 */
-export class UngroupCommand implements Command {
+export class UngroupEdit implements EditCommand {
   private done: { group: Shape; parent: Shape; index: number; children: Shape[] } | null = null;
 
   constructor(

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Editor } from '../../src/app/Editor.js';
-import { Interpreter } from '../../src/cli/Interpreter.js';
-import { FileReadError } from '../../src/io/FileReadError.js';
-import type { FileSystem } from '../../src/io/FileSystem.js';
+import { Editor } from '../../src/core/app/Editor.js';
+import { Interpreter } from '../../src/core/cli/Interpreter.js';
+import { FileReadError } from '../../src/core/io/FileReadError.js';
+import type { FileSystem } from '../../src/core/io/FileSystem.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
 
 let interpreter: Interpreter;

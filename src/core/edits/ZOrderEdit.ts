@@ -1,9 +1,9 @@
 import type { Document } from '../model/Document.js';
 import type { Shape } from '../model/shape/Shape.js';
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 
 /** 调整同级 z-order：front = 同级最后一个（绘制在最上层），back = 同级第一个。 */
-export class ZOrderCommand implements Command {
+export class ZOrderEdit implements EditCommand {
   private done: { shape: Shape; parent: Shape; oldIndex: number } | null = null;
 
   private constructor(
@@ -12,12 +12,12 @@ export class ZOrderCommand implements Command {
     private readonly toFront: boolean,
   ) {}
 
-  static front(document: Document, id: string): ZOrderCommand {
-    return new ZOrderCommand(document, id, true);
+  static front(document: Document, id: string): ZOrderEdit {
+    return new ZOrderEdit(document, id, true);
   }
 
-  static back(document: Document, id: string): ZOrderCommand {
-    return new ZOrderCommand(document, id, false);
+  static back(document: Document, id: string): ZOrderEdit {
+    return new ZOrderEdit(document, id, false);
   }
 
   execute(): string {

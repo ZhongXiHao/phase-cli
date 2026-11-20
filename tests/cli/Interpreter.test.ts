@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Editor } from '../../src/app/Editor.js';
+import { Editor } from '../../src/core/app/Editor.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
-import { Interpreter } from '../../src/cli/Interpreter.js';
+import { Interpreter } from '../../src/core/cli/Interpreter.js';
 
 let interpreter: Interpreter;
 

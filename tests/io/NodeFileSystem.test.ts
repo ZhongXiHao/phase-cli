@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { NodeFileSystem } from '../../src/io/NodeFileSystem.js';
+import { NodeFileSystem } from '../../src/core/io/NodeFileSystem.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'svg-editor-test-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

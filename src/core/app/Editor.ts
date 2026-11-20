@@ -1,14 +1,14 @@
-import { AddToCommand } from '../commands/AddToCommand.js';
-import type { Command } from '../commands/Command.js';
-import { CreateShapeCommand } from '../commands/CreateShapeCommand.js';
-import { DeleteShapeCommand } from '../commands/DeleteShapeCommand.js';
-import { GroupCommand } from '../commands/GroupCommand.js';
-import { History } from '../commands/History.js';
-import { MoveCommand } from '../commands/MoveCommand.js';
-import { ScaleCommand } from '../commands/ScaleCommand.js';
-import { SetAttributeCommand } from '../commands/SetAttributeCommand.js';
-import { UngroupCommand } from '../commands/UngroupCommand.js';
-import { ZOrderCommand } from '../commands/ZOrderCommand.js';
+import { AddToEdit } from '../edits/AddToEdit.js';
+import type { EditCommand } from '../edits/EditCommand.js';
+import { CreateShapeEdit } from '../edits/CreateShapeEdit.js';
+import { DeleteShapeEdit } from '../edits/DeleteShapeEdit.js';
+import { GroupEdit } from '../edits/GroupEdit.js';
+import { History } from '../edits/History.js';
+import { MoveEdit } from '../edits/MoveEdit.js';
+import { ScaleEdit } from '../edits/ScaleEdit.js';
+import { SetAttributeEdit } from '../edits/SetAttributeEdit.js';
+import { UngroupEdit } from '../edits/UngroupEdit.js';
+import { ZOrderEdit } from '../edits/ZOrderEdit.js';
 import type { FileSystem } from '../io/FileSystem.js';
 import { SvgParser } from '../io/SvgParser.js';
 import { SvgSerializer } from '../io/SvgSerializer.js';
@@ -88,43 +88,43 @@ export class Editor {
 
   createShape(type: string, id: string, args: readonly string[], containerId?: string): string {
     const document = this.requireDocument();
-    return this.edit(new CreateShapeCommand(document, this.factory, type, id, args, containerId));
+    return this.edit(new CreateShapeEdit(document, this.factory, type, id, args, containerId));
   }
 
   delete(id: string): string {
-    return this.edit(new DeleteShapeCommand(this.requireDocument(), id));
+    return this.edit(new DeleteShapeEdit(this.requireDocument(), id));
   }
 
   move(id: string, dx: number, dy: number): string {
-    return this.edit(new MoveCommand(this.requireDocument(), id, dx, dy));
+    return this.edit(new MoveEdit(this.requireDocument(), id, dx, dy));
   }
 
   scale(id: string, factor: number): string {
-    return this.edit(new ScaleCommand(this.requireDocument(), id, factor));
+    return this.edit(new ScaleEdit(this.requireDocument(), id, factor));
   }
 
   set(id: string, attribute: string, value: string): string {
-    return this.edit(new SetAttributeCommand(this.requireDocument(), id, attribute, value));
+    return this.edit(new SetAttributeEdit(this.requireDocument(), id, attribute, value));
   }
 
   group(newId: string, ids: readonly string[]): string {
-    return this.edit(new GroupCommand(this.requireDocument(), newId, ids));
+    return this.edit(new GroupEdit(this.requireDocument(), newId, ids));
   }
 
   ungroup(id: string): string {
-    return this.edit(new UngroupCommand(this.requireDocument(), id));
+    return this.edit(new UngroupEdit(this.requireDocument(), id));
   }
 
   addTo(containerId: string, id: string): string {
-    return this.edit(new AddToCommand(this.requireDocument(), containerId, id));
+    return this.edit(new AddToEdit(this.requireDocument(), containerId, id));
   }
 
   front(id: string): string {
-    return this.edit(ZOrderCommand.front(this.requireDocument(), id));
+    return this.edit(ZOrderEdit.front(this.requireDocument(), id));
   }
 
   back(id: string): string {
-    return this.edit(ZOrderCommand.back(this.requireDocument(), id));
+    return this.edit(ZOrderEdit.back(this.requireDocument(), id));
   }
 
   // ---- 撤销重做 ----
@@ -154,7 +154,7 @@ export class Editor {
   // ---- 内部 ----
 
   /** 执行一条编辑命令；成功后解除 io 之后的 undo 禁令（失败不解除）。 */
-  private edit(command: Command): string {
+  private edit(command: EditCommand): string {
     this.requireDocument();
     const message = this.history.run(command);
     this.undoBlockedByIo = false;

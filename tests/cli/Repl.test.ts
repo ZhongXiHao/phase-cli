@@ -1,8 +1,8 @@
 import { Readable, Writable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import { Editor } from '../../src/app/Editor.js';
+import { Editor } from '../../src/core/app/Editor.js';
 import { InMemoryFileSystem } from '../support/InMemoryFileSystem.js';
-import { Repl } from '../../src/cli/Repl.js';
+import { Repl } from '../../src/core/cli/Repl.js';
 
 async function transcript(script: string, echoInput = true): Promise<string> {
   let out = '';

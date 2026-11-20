@@ -3,7 +3,7 @@ import { InvalidArgumentsError } from '../model/errors/InvalidArgumentsError.js'
 import { Group } from '../model/shape/Group.js';
 import type { Document } from '../model/Document.js';
 import type { Shape } from '../model/shape/Shape.js';
-import type { Command } from './Command.js';
+import type { EditCommand } from './EditCommand.js';
 
 interface Placement {
   readonly shape: Shape;
@@ -15,7 +15,7 @@ interface Placement {
  * 新建容器并收入若干图形。新容器落在第一个成员（文档顺序）原来的父容器、原来的位置；
  * 成员按文档顺序保持相对顺序。整条命令是一个 undo 单元。
  */
-export class GroupCommand implements Command {
+export class GroupEdit implements EditCommand {
   /** 首次 execute 时创建，redo 复用同一个对象。 */
   private group: Group | null = null;
   private placements: Placement[] = [];
@@ -32,7 +32,7 @@ export class GroupCommand implements Command {
     }
     const members = this.resolveMembers();
     this.document.assertIdFree(this.newId);
-    GroupCommand.rejectContainerWithItsDescendant(members);
+    GroupEdit.rejectContainerWithItsDescendant(members);
 
     const group = this.group ?? new Group(this.newId);
     const first = members[0] as Shape;

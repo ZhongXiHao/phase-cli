@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { Document } from '../../src/model/Document.js';
-import { Group } from '../../src/model/shape/Group.js';
-import { Rect } from '../../src/model/shape/Rect.js';
-import { ShapeFactory } from '../../src/model/shape/ShapeFactory.js';
-import { IdAlreadyExistsError } from '../../src/model/errors/IdAlreadyExistsError.js';
-import { InvalidArgumentsError } from '../../src/model/errors/InvalidArgumentsError.js';
-import { InvalidCanvasSizeError } from '../../src/model/errors/InvalidCanvasSizeError.js';
-import { InvalidNumberError } from '../../src/model/errors/InvalidNumberError.js';
-import { NoSuchContainerError } from '../../src/model/errors/NoSuchContainerError.js';
-import { NoSuchShapeError } from '../../src/model/errors/NoSuchShapeError.js';
-import { NotAContainerError } from '../../src/model/errors/NotAContainerError.js';
-import { UnknownShapeTypeError } from '../../src/model/errors/UnknownShapeTypeError.js';
+import { Document } from '../../src/core/model/Document.js';
+import { Group } from '../../src/core/model/shape/Group.js';
+import { Rect } from '../../src/core/model/shape/Rect.js';
+import { ShapeFactory } from '../../src/core/model/shape/ShapeFactory.js';
+import { IdAlreadyExistsError } from '../../src/core/model/errors/IdAlreadyExistsError.js';
+import { InvalidArgumentsError } from '../../src/core/model/errors/InvalidArgumentsError.js';
+import { InvalidCanvasSizeError } from '../../src/core/model/errors/InvalidCanvasSizeError.js';
+import { InvalidNumberError } from '../../src/core/model/errors/InvalidNumberError.js';
+import { NoSuchContainerError } from '../../src/core/model/errors/NoSuchContainerError.js';
+import { NoSuchShapeError } from '../../src/core/model/errors/NoSuchShapeError.js';
+import { NotAContainerError } from '../../src/core/model/errors/NotAContainerError.js';
+import { UnknownShapeTypeError } from '../../src/core/model/errors/UnknownShapeTypeError.js';
 
 describe('Document', () => {
   function sample(): Document {
