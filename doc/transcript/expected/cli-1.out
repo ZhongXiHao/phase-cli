@@ -1,0 +1,87 @@
+svg-editor 0.1 — type 'help' for commands
+
+svg> # Phase 1 §6 典型会话（只含命令与注释；预期输出见 expected/cli-1.out）
+svg> init 800 600
+canvas 800x600 created
+svg> create rect bg 0 0 800 600 #ffffff
+rect#bg created
+svg> create text title 20 40 "My Diagram"
+text#title created
+svg> create circle c1 100 100 20 red
+circle#c1 created
+svg> create rect box 200 80 60 60 #3366ff
+rect#box created
+svg> group markers c1 box
+g#markers created with 2 children
+svg> tree
+svg (800x600)
+├── rect#bg        x=0 y=0 w=800 h=600 fill=#ffffff
+├── text#title     (20,40) "My Diagram"
+└── g#markers
+    ├── circle#c1  cx=100 cy=100 r=20 fill=red
+    └── rect#box   x=200 y=80 w=60 h=60 fill=#3366ff
+svg> move c1 30 0
+circle#c1 moved to (130,100)
+svg> undo
+circle#c1 moved back to (100,100)
+svg> redo
+circle#c1 moved to (130,100)
+svg> set title text "My Diagram v2"
+text#title updated: text="My Diagram v2"
+svg> undo
+text#title updated: text="My Diagram"
+svg> group bad c1 markers
+error: cannot group a container into its own descendant: markers
+svg> delete box
+rect#box deleted
+svg> undo
+rect#box restored into g#markers
+svg> save demo.svg
+saved to demo.svg (5 elements)
+svg> undo
+error: undo not allowed after io command
+svg> read other.svg
+warning: assigned id rect1 to unnamed <rect>
+read other.svg (7 elements)
+svg> tree
+svg (400x300)
+├── rect#rect1     x=0 y=0 w=400 h=300 fill=#ffffff
+├── text#t1        (10,290) "imported"
+├── circle#c1      cx=50 cy=50 r=10
+├── g#g1
+│   ├── rect#r2    x=0 y=0 w=10 h=10
+│   └── circle#c2  cx=5 cy=5 r=2
+└── ellipse#e1     cx=1 cy=2 rx=3 ry=4
+svg> # 追加：内置命令清单与几条错误路径
+svg> help
+Commands (a line starting with # is a comment; use "double quotes" for arguments with spaces):
+  init [w] [h]                                     new empty canvas (default 800x600)
+  read <file.svg>                                  load an SVG file as the current document
+  save [file.svg]                                  save the document (no argument: back to the path it was read from)
+  canvas [w] [h]                                   show canvas size, or resize it
+  create <type> <id> [params…] [in <containerId>]  create a shape: rect | circle | ellipse | line | text | g
+  delete <id>                                      delete a shape (a container with all its descendants)
+  move <id> <dx> <dy>                              translate by (dx, dy); a container moves as a whole
+  scale <id> <factor>                              scale position and size by factor (> 0); recursive for containers
+  set <id> <attr> <value>                          set fill | stroke | stroke-width | a geometry attribute | text
+  group <newGid> <id1> <id2>…                      wrap existing shapes into a new container
+  ungroup <gid>                                    dissolve a container, lifting its children one level
+  addto <gid> <id>                                 move an existing shape into a container (as last child)
+  front <id>                                       bring to front among siblings
+  back <id>                                        send to back among siblings
+  tree [id]                                        show the structure tree (whole document, or the subtree of <id>)
+  show <id>                                        show the attributes of one shape
+  undo                                             undo the last edit command
+  redo                                             redo the last undone edit command
+  help                                             show all commands and their syntax
+  exit                                             leave the editor (Ctrl+D also works)
+svg> show c1
+circle#c1  parent=svg
+  cx=50 cy=50 r=10
+svg> create hexagon h 0 0
+error: unknown shape type: hexagon (is the plugin loaded?)
+svg> set c1 label "x"
+error: unknown attribute: label
+svg> ungroup g1
+error: cannot ungroup top-level container: g1
+svg> 

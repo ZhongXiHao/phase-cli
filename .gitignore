@@ -7,3 +7,6 @@ examples/*.out.svg
 
 vscode-svg/svg-helper/out/
 vscode-svg/svg-helper/.vscode-test/
+
+# git worktree of tag final used by scripts/transcripts.mjs
+.worktrees/
