@@ -9,6 +9,7 @@
     "deps": "depcruise src --config .dependency-cruiser.cjs",
     "check": "npm run typecheck && npm run deps && npm test",
     "coverage": "vitest run --coverage --coverage.include=src/**/*.ts --coverage.exclude=src/main.ts",
+    "metrics": "node scripts/metrics.mjs",
     "transcripts": "node scripts/transcripts.mjs"
   },
   "description": "SVG editor (CLI)",

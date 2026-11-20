@@ -1,0 +1,2170 @@
+{
+  "base": "final (25183b7)",
+  "head": "HEAD (bec8f2d)",
+  "baseTotals": {
+    "内核": {
+      "files": 87,
+      "physical": 2885,
+      "code": 2505,
+      "functions": 372,
+      "complexity": 560,
+      "maxComplexity": 14
+    },
+    "装配处": {
+      "files": 1,
+      "physical": 27,
+      "code": 16,
+      "functions": 2,
+      "complexity": 5,
+      "maxComplexity": 3
+    },
+    "插件": {
+      "files": 0,
+      "physical": 0,
+      "code": 0,
+      "functions": 0,
+      "complexity": 0,
+      "maxComplexity": 0
+    }
+  },
+  "headTotals": {
+    "内核": {
+      "files": 88,
+      "physical": 2881,
+      "code": 2396,
+      "functions": 338,
+      "complexity": 550,
+      "maxComplexity": 14
+    },
+    "装配处": {
+      "files": 2,
+      "physical": 82,
+      "code": 60,
+      "functions": 7,
+      "complexity": 14,
+      "maxComplexity": 7
+    },
+    "插件": {
+      "files": 27,
+      "physical": 865,
+      "code": 744,
+      "functions": 130,
+      "complexity": 158,
+      "maxComplexity": 5
+    }
+  },
+  "vscode": {
+    "files": 5,
+    "physical": 351,
+    "code": 289,
+    "functions": 25,
+    "complexity": 75,
+    "maxComplexity": 10
+  },
+  "files": {
+    "base": [
+      {
+        "path": "src/app/Editor.ts",
+        "category": "内核",
+        "physical": 186,
+        "code": 175,
+        "functions": 24,
+        "complexity": 29,
+        "maxComplexity": 3,
+        "responsibility": "一个编辑会话的门面：持有当前文档、撤销历史，以及\"io 命令之后禁止 undo\"的栏位。"
+      },
+      {
+        "path": "src/app/NoDocumentError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoDocumentError extends DomainError`"
+      },
+      {
+        "path": "src/app/NoFilePathError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoFilePathError extends DomainError`"
+      },
+      {
+        "path": "src/app/UndoNotAllowedError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UndoNotAllowedError extends DomainError`"
+      },
+      {
+        "path": "src/cli/CliHandler.ts",
+        "category": "内核",
+        "physical": 31,
+        "code": 21,
+        "functions": 4,
+        "complexity": 6,
+        "maxComplexity": 2,
+        "responsibility": "一条用户命令的处理器（Template Method）：先检查参数个数，再交给子类把 字符串参数转成类型化参数、调用 Editor。"
+      },
+      {
+        "path": "src/cli/CommandTable.ts",
+        "category": "内核",
+        "physical": 81,
+        "code": 74,
+        "functions": 5,
+        "complexity": 8,
+        "maxComplexity": 2,
+        "responsibility": "命令名 → 处理器的注册表（按名字分派的两处之一）。"
+      },
+      {
+        "path": "src/cli/Interpreter.ts",
+        "category": "内核",
+        "physical": 33,
+        "code": 26,
+        "functions": 3,
+        "complexity": 7,
+        "maxComplexity": 5,
+        "responsibility": "一行文本 → 输出行。"
+      },
+      {
+        "path": "src/cli/Repl.ts",
+        "category": "内核",
+        "physical": 66,
+        "code": 59,
+        "functions": 7,
+        "complexity": 13,
+        "maxComplexity": 5,
+        "responsibility": "读一行、执行、打印的循环。"
+      },
+      {
+        "path": "src/cli/ReplOptions.ts",
+        "category": "内核",
+        "physical": 6,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "`interface ReplOptions`"
+      },
+      {
+        "path": "src/cli/ShowRenderer.ts",
+        "category": "内核",
+        "physical": 9,
+        "code": 7,
+        "functions": 2,
+        "complexity": 3,
+        "maxComplexity": 2,
+        "responsibility": "单个图形的属性明细：首行标签与父级，其后是缩进的明细行。"
+      },
+      {
+        "path": "src/cli/Tokenizer.ts",
+        "category": "内核",
+        "physical": 54,
+        "code": 45,
+        "functions": 1,
+        "complexity": 14,
+        "maxComplexity": 14,
+        "responsibility": "把一行输入切成 token。"
+      },
+      {
+        "path": "src/cli/TreeRenderer.ts",
+        "category": "内核",
+        "physical": 41,
+        "code": 35,
+        "functions": 8,
+        "complexity": 11,
+        "maxComplexity": 3,
+        "responsibility": "结构树，属性内联。"
+      },
+      {
+        "path": "src/cli/UnknownCommandError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnknownCommandError extends DomainError`"
+      },
+      {
+        "path": "src/cli/UnterminatedQuoteError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnterminatedQuoteError extends DomainError`"
+      },
+      {
+        "path": "src/cli/handlers/AddToHandler.ts",
+        "category": "内核",
+        "physical": 13,
+        "code": 11,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class AddToHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/BackHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class BackHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/CanvasHandler.ts",
+        "category": "内核",
+        "physical": 22,
+        "code": 19,
+        "functions": 3,
+        "complexity": 5,
+        "maxComplexity": 2,
+        "responsibility": "`class CanvasHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/CreateHandler.ts",
+        "category": "内核",
+        "physical": 23,
+        "code": 20,
+        "functions": 2,
+        "complexity": 5,
+        "maxComplexity": 4,
+        "responsibility": "`class CreateHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/DeleteHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class DeleteHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/ExitHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ExitHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/FrontHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class FrontHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/GroupHandler.ts",
+        "category": "内核",
+        "physical": 13,
+        "code": 11,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class GroupHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/HelpHandler.ts",
+        "category": "内核",
+        "physical": 17,
+        "code": 14,
+        "functions": 4,
+        "complexity": 4,
+        "maxComplexity": 1,
+        "responsibility": "`class HelpHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/InitHandler.ts",
+        "category": "内核",
+        "physical": 21,
+        "code": 17,
+        "functions": 3,
+        "complexity": 5,
+        "maxComplexity": 2,
+        "responsibility": "`class InitHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/MoveHandler.ts",
+        "category": "内核",
+        "physical": 14,
+        "code": 12,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class MoveHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/ReadHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ReadHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/RedoHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class RedoHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/SaveHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class SaveHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/ScaleHandler.ts",
+        "category": "内核",
+        "physical": 14,
+        "code": 12,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ScaleHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/SetHandler.ts",
+        "category": "内核",
+        "physical": 13,
+        "code": 11,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class SetHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/ShowHandler.ts",
+        "category": "内核",
+        "physical": 15,
+        "code": 12,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ShowHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/TreeHandler.ts",
+        "category": "内核",
+        "physical": 17,
+        "code": 14,
+        "functions": 2,
+        "complexity": 3,
+        "maxComplexity": 2,
+        "responsibility": "`class TreeHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/UndoHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class UndoHandler extends CliHandler`"
+      },
+      {
+        "path": "src/cli/handlers/UngroupHandler.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class UngroupHandler extends CliHandler`"
+      },
+      {
+        "path": "src/commands/AddToCommand.ts",
+        "category": "内核",
+        "physical": 37,
+        "code": 31,
+        "functions": 3,
+        "complexity": 5,
+        "maxComplexity": 3,
+        "responsibility": "把已有图形移入容器，作为最后一个子节点。"
+      },
+      {
+        "path": "src/commands/Command.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "一次可撤销的编辑（Command 模式）。"
+      },
+      {
+        "path": "src/commands/CreateShapeCommand.ts",
+        "category": "内核",
+        "physical": 43,
+        "code": 38,
+        "functions": 4,
+        "complexity": 8,
+        "maxComplexity": 4,
+        "responsibility": "`class CreateShapeCommand implements Command`"
+      },
+      {
+        "path": "src/commands/DeleteShapeCommand.ts",
+        "category": "内核",
+        "physical": 27,
+        "code": 24,
+        "functions": 3,
+        "complexity": 3,
+        "maxComplexity": 1,
+        "responsibility": "`class DeleteShapeCommand implements Command`"
+      },
+      {
+        "path": "src/commands/GroupCommand.ts",
+        "category": "内核",
+        "physical": 87,
+        "code": 75,
+        "functions": 11,
+        "complexity": 19,
+        "maxComplexity": 5,
+        "responsibility": "新建容器并收入若干图形。"
+      },
+      {
+        "path": "src/commands/History.ts",
+        "category": "内核",
+        "physical": 52,
+        "code": 43,
+        "functions": 6,
+        "complexity": 8,
+        "maxComplexity": 2,
+        "responsibility": "撤销栈与重做栈。"
+      },
+      {
+        "path": "src/commands/MoveCommand.ts",
+        "category": "内核",
+        "physical": 40,
+        "code": 37,
+        "functions": 4,
+        "complexity": 6,
+        "maxComplexity": 2,
+        "responsibility": "`class MoveCommand implements Command`"
+      },
+      {
+        "path": "src/commands/NothingToRedoError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NothingToRedoError extends DomainError`"
+      },
+      {
+        "path": "src/commands/NothingToUndoError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NothingToUndoError extends DomainError`"
+      },
+      {
+        "path": "src/commands/ScaleCommand.ts",
+        "category": "内核",
+        "physical": 29,
+        "code": 26,
+        "functions": 3,
+        "complexity": 3,
+        "maxComplexity": 1,
+        "responsibility": "`class ScaleCommand implements Command`"
+      },
+      {
+        "path": "src/commands/SetAttributeCommand.ts",
+        "category": "内核",
+        "physical": 45,
+        "code": 42,
+        "functions": 6,
+        "complexity": 10,
+        "maxComplexity": 3,
+        "responsibility": "`class SetAttributeCommand implements Command`"
+      },
+      {
+        "path": "src/commands/UngroupCommand.ts",
+        "category": "内核",
+        "physical": 53,
+        "code": 47,
+        "functions": 4,
+        "complexity": 10,
+        "maxComplexity": 5,
+        "responsibility": "解散容器：子图形提升到容器原来的父级，占据容器原来的位置。"
+      },
+      {
+        "path": "src/commands/ZOrderCommand.ts",
+        "category": "内核",
+        "physical": 38,
+        "code": 32,
+        "functions": 5,
+        "complexity": 7,
+        "maxComplexity": 3,
+        "responsibility": "调整同级 z-order：front = 同级最后一个（绘制在最上层），back = 同级第一个。"
+      },
+      {
+        "path": "src/io/FileReadError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class FileReadError extends DomainError`"
+      },
+      {
+        "path": "src/io/FileSystem.ts",
+        "category": "内核",
+        "physical": 8,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "文件读写的最小抽象。"
+      },
+      {
+        "path": "src/io/FileWriteError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class FileWriteError extends DomainError`"
+      },
+      {
+        "path": "src/io/InvalidSvgError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidSvgError extends DomainError`"
+      },
+      {
+        "path": "src/io/NodeFileSystem.ts",
+        "category": "内核",
+        "physical": 23,
+        "code": 20,
+        "functions": 2,
+        "complexity": 4,
+        "maxComplexity": 2,
+        "responsibility": "真实磁盘上的 UTF-8 文本文件。"
+      },
+      {
+        "path": "src/io/ParseResult.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "`interface ParseResult`"
+      },
+      {
+        "path": "src/io/SvgParser.ts",
+        "category": "内核",
+        "physical": 154,
+        "code": 146,
+        "functions": 12,
+        "complexity": 49,
+        "maxComplexity": 8,
+        "responsibility": "SVG 文本 → Document。"
+      },
+      {
+        "path": "src/io/SvgSerializer.ts",
+        "category": "内核",
+        "physical": 53,
+        "code": 48,
+        "functions": 4,
+        "complexity": 10,
+        "maxComplexity": 6,
+        "responsibility": "Document → SVG 文本。"
+      },
+      {
+        "path": "src/main.ts",
+        "category": "装配处",
+        "physical": 27,
+        "code": 16,
+        "functions": 2,
+        "complexity": 5,
+        "maxComplexity": 3,
+        "responsibility": "—"
+      },
+      {
+        "path": "src/model/Document.ts",
+        "category": "内核",
+        "physical": 91,
+        "code": 74,
+        "functions": 14,
+        "complexity": 22,
+        "maxComplexity": 5,
+        "responsibility": "一份 SVG 文档：画布尺寸 + 图形树。"
+      },
+      {
+        "path": "src/model/DocumentView.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "`interface DocumentView`"
+      },
+      {
+        "path": "src/model/NumberCodec.ts",
+        "category": "内核",
+        "physical": 20,
+        "code": 15,
+        "functions": 2,
+        "complexity": 4,
+        "maxComplexity": 2,
+        "responsibility": "数字与文本之间的唯一转换点：解析用户输入、格式化输出。"
+      },
+      {
+        "path": "src/model/errors/CannotGroupIntoDescendantError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class CannotGroupIntoDescendantError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/CannotUngroupCompositeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class CannotUngroupCompositeError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/CannotUngroupTopLevelError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class CannotUngroupTopLevelError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/DomainError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "所有\"用户可见\"的领域错误的基类；message 即规范里 `error:` 之后的文本。"
+      },
+      {
+        "path": "src/model/errors/IdAlreadyExistsError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class IdAlreadyExistsError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/InvalidArgumentsError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidArgumentsError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/InvalidCanvasSizeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidCanvasSizeError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/InvalidNumberError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidNumberError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/InvalidScaleFactorError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidScaleFactorError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/InvalidValueError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidValueError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/NoSuchContainerError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoSuchContainerError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/NoSuchShapeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoSuchShapeError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/NotAContainerError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NotAContainerError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/UnknownAttributeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnknownAttributeError extends DomainError`"
+      },
+      {
+        "path": "src/model/errors/UnknownShapeTypeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnknownShapeTypeError extends DomainError`"
+      },
+      {
+        "path": "src/model/shape/Circle.ts",
+        "category": "内核",
+        "physical": 94,
+        "code": 82,
+        "functions": 15,
+        "complexity": 18,
+        "maxComplexity": 4,
+        "responsibility": "`class Circle extends Shape`"
+      },
+      {
+        "path": "src/model/shape/Ellipse.ts",
+        "category": "内核",
+        "physical": 105,
+        "code": 92,
+        "functions": 16,
+        "complexity": 20,
+        "maxComplexity": 5,
+        "responsibility": "`class Ellipse extends Shape`"
+      },
+      {
+        "path": "src/model/shape/Group.ts",
+        "category": "内核",
+        "physical": 135,
+        "code": 122,
+        "functions": 23,
+        "complexity": 35,
+        "maxComplexity": 5,
+        "responsibility": "容器（SVG 的 `<g>`）。"
+      },
+      {
+        "path": "src/model/shape/Line.ts",
+        "category": "内核",
+        "physical": 108,
+        "code": 94,
+        "functions": 16,
+        "complexity": 20,
+        "maxComplexity": 5,
+        "responsibility": "`class Line extends Shape`"
+      },
+      {
+        "path": "src/model/shape/Rect.ts",
+        "category": "内核",
+        "physical": 105,
+        "code": 92,
+        "functions": 16,
+        "complexity": 20,
+        "maxComplexity": 5,
+        "responsibility": "`class Rect extends Shape`"
+      },
+      {
+        "path": "src/model/shape/RootGroup.ts",
+        "category": "内核",
+        "physical": 20,
+        "code": 15,
+        "functions": 4,
+        "complexity": 4,
+        "maxComplexity": 1,
+        "responsibility": "画布根（`<svg>` 本身）：一个特殊的容器，不参与按 id 查找，也不能被 ungroup。"
+      },
+      {
+        "path": "src/model/shape/Shape.ts",
+        "category": "内核",
+        "physical": 230,
+        "code": 213,
+        "functions": 38,
+        "complexity": 54,
+        "maxComplexity": 4,
+        "responsibility": "所有图形（叶子与容器）的统一抽象 —— 透明式 Composite。"
+      },
+      {
+        "path": "src/model/shape/ShapeAttributes.ts",
+        "category": "内核",
+        "physical": 30,
+        "code": 23,
+        "functions": 5,
+        "complexity": 8,
+        "maxComplexity": 2,
+        "responsibility": "创建图形时的\"属性名 → 文本值\"袋。"
+      },
+      {
+        "path": "src/model/shape/ShapeFactory.ts",
+        "category": "内核",
+        "physical": 54,
+        "code": 47,
+        "functions": 6,
+        "complexity": 9,
+        "maxComplexity": 2,
+        "responsibility": "图形工厂：类型名 → ShapeSpec 的注册表（按名字分派的两处之一）。"
+      },
+      {
+        "path": "src/model/shape/ShapeSpec.ts",
+        "category": "内核",
+        "physical": 38,
+        "code": 27,
+        "functions": 4,
+        "complexity": 6,
+        "maxComplexity": 3,
+        "responsibility": "一种图形类型的\"创建说明书\"：CLI 位置参数表 + 构造函数。"
+      },
+      {
+        "path": "src/model/shape/ShapeState.ts",
+        "category": "内核",
+        "physical": 42,
+        "code": 36,
+        "functions": 6,
+        "complexity": 10,
+        "maxComplexity": 2,
+        "responsibility": "图形状态快照（Memento）。"
+      },
+      {
+        "path": "src/model/shape/ShapeView.ts",
+        "category": "内核",
+        "physical": 18,
+        "code": 12,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "图形的只读视图：cli 只能通过它观察模型，看不到任何变更方法。"
+      },
+      {
+        "path": "src/model/shape/StyleInit.ts",
+        "category": "内核",
+        "physical": 6,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "所有图形共有的外观属性；缺省表示\"不写入该属性，遵循 SVG 渲染默认\"。"
+      },
+      {
+        "path": "src/model/shape/Text.ts",
+        "category": "内核",
+        "physical": 102,
+        "code": 89,
+        "functions": 17,
+        "complexity": 20,
+        "maxComplexity": 4,
+        "responsibility": "`class Text extends Shape`"
+      }
+    ],
+    "head": [
+      {
+        "path": "src/builtin/commands/AddToCommand.ts",
+        "category": "插件",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class AddToCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/BackCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class BackCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/BuiltinCommandsPlugin.ts",
+        "category": "插件",
+        "physical": 56,
+        "code": 50,
+        "functions": 2,
+        "complexity": 3,
+        "maxComplexity": 2,
+        "responsibility": "内置命令插件：Phase 1 的 20 条命令，经同一条注册路径装入。"
+      },
+      {
+        "path": "src/builtin/commands/CanvasCommand.ts",
+        "category": "插件",
+        "physical": 20,
+        "code": 17,
+        "functions": 3,
+        "complexity": 5,
+        "maxComplexity": 2,
+        "responsibility": "`class CanvasCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/CreateCommand.ts",
+        "category": "插件",
+        "physical": 21,
+        "code": 18,
+        "functions": 3,
+        "complexity": 6,
+        "maxComplexity": 4,
+        "responsibility": "`class CreateCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/DeleteCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class DeleteCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/ExitCommand.ts",
+        "category": "插件",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ExitCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/FrontCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class FrontCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/GroupCommand.ts",
+        "category": "插件",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class GroupCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/HelpCommand.ts",
+        "category": "插件",
+        "physical": 17,
+        "code": 14,
+        "functions": 4,
+        "complexity": 4,
+        "maxComplexity": 1,
+        "responsibility": "列出当前已注册的全部命令（含插件命令），按注册顺序。"
+      },
+      {
+        "path": "src/builtin/commands/InitCommand.ts",
+        "category": "插件",
+        "physical": 19,
+        "code": 15,
+        "functions": 3,
+        "complexity": 5,
+        "maxComplexity": 2,
+        "responsibility": "`class InitCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/MoveCommand.ts",
+        "category": "插件",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class MoveCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/ReadCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ReadCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/RedoCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class RedoCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/SaveCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class SaveCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/ScaleCommand.ts",
+        "category": "插件",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ScaleCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/SetCommand.ts",
+        "category": "插件",
+        "physical": 12,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class SetCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/ShowCommand.ts",
+        "category": "插件",
+        "physical": 13,
+        "code": 10,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class ShowCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/TreeCommand.ts",
+        "category": "插件",
+        "physical": 15,
+        "code": 12,
+        "functions": 2,
+        "complexity": 3,
+        "maxComplexity": 2,
+        "responsibility": "结构树；行尾标签来自当前已注册的 TreeDecorator，本命令不认识任何具体标签。"
+      },
+      {
+        "path": "src/builtin/commands/UndoCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class UndoCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/commands/UngroupCommand.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 9,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "`class UngroupCommand extends ArgCountCommand`"
+      },
+      {
+        "path": "src/builtin/shapes/BuiltinShapesPlugin.ts",
+        "category": "插件",
+        "physical": 25,
+        "code": 17,
+        "functions": 3,
+        "complexity": 4,
+        "maxComplexity": 2,
+        "responsibility": "内置图形插件：Phase 1 的六种图形，经同一条注册路径装入。"
+      },
+      {
+        "path": "src/builtin/shapes/Circle.ts",
+        "category": "插件",
+        "physical": 95,
+        "code": 84,
+        "functions": 15,
+        "complexity": 18,
+        "maxComplexity": 4,
+        "responsibility": "`class Circle extends Shape`"
+      },
+      {
+        "path": "src/builtin/shapes/Ellipse.ts",
+        "category": "插件",
+        "physical": 106,
+        "code": 94,
+        "functions": 16,
+        "complexity": 20,
+        "maxComplexity": 5,
+        "responsibility": "`class Ellipse extends Shape`"
+      },
+      {
+        "path": "src/builtin/shapes/Line.ts",
+        "category": "插件",
+        "physical": 109,
+        "code": 96,
+        "functions": 16,
+        "complexity": 20,
+        "maxComplexity": 5,
+        "responsibility": "`class Line extends Shape`"
+      },
+      {
+        "path": "src/builtin/shapes/Rect.ts",
+        "category": "插件",
+        "physical": 106,
+        "code": 94,
+        "functions": 16,
+        "complexity": 20,
+        "maxComplexity": 5,
+        "responsibility": "`class Rect extends Shape`"
+      },
+      {
+        "path": "src/builtin/shapes/Text.ts",
+        "category": "插件",
+        "physical": 103,
+        "code": 91,
+        "functions": 17,
+        "complexity": 20,
+        "maxComplexity": 4,
+        "responsibility": "`class Text extends Shape`"
+      },
+      {
+        "path": "src/core/app/DocumentListener.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "文档生命周期的观察者（Observer）。"
+      },
+      {
+        "path": "src/core/app/DocumentListenerRegistry.ts",
+        "category": "内核",
+        "physical": 23,
+        "code": 18,
+        "functions": 3,
+        "complexity": 5,
+        "maxComplexity": 2,
+        "responsibility": "已注册的文档监听者，按注册顺序通知。"
+      },
+      {
+        "path": "src/core/app/Editor.ts",
+        "category": "内核",
+        "physical": 189,
+        "code": 178,
+        "functions": 24,
+        "complexity": 29,
+        "maxComplexity": 3,
+        "responsibility": "一个编辑会话的门面：持有当前文档、撤销历史，以及\"io 命令之后禁止 undo\"的栏位。"
+      },
+      {
+        "path": "src/core/app/EditorExtensions.ts",
+        "category": "内核",
+        "physical": 10,
+        "code": 8,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "Editor 用到的扩展：图形类型、属性处理器、文档监听者。"
+      },
+      {
+        "path": "src/core/app/NoDocumentError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoDocumentError extends DomainError`"
+      },
+      {
+        "path": "src/core/app/NoFilePathError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoFilePathError extends DomainError`"
+      },
+      {
+        "path": "src/core/app/UndoNotAllowedError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UndoNotAllowedError extends DomainError`"
+      },
+      {
+        "path": "src/core/cli/ArgCountCommand.ts",
+        "category": "内核",
+        "physical": 36,
+        "code": 25,
+        "functions": 5,
+        "complexity": 7,
+        "maxComplexity": 2,
+        "responsibility": "Command 的便捷基类（Template Method）：先检查参数个数，再交给子类把 字符串参数转成类型化参数、调用 Editor。"
+      },
+      {
+        "path": "src/core/cli/CliExtensions.ts",
+        "category": "内核",
+        "physical": 8,
+        "code": 6,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "文本界面用到的扩展：命令与树标签。"
+      },
+      {
+        "path": "src/core/cli/Command.ts",
+        "category": "内核",
+        "physical": 13,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "扩展点：一条用户可输入的命令。"
+      },
+      {
+        "path": "src/core/cli/CommandContext.ts",
+        "category": "内核",
+        "physical": 14,
+        "code": 9,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "内核交给命令的运行环境：编辑会话门面，以及当前已注册扩展的只读清单。"
+      },
+      {
+        "path": "src/core/cli/CommandInfo.ts",
+        "category": "内核",
+        "physical": 9,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "一条命令对外可见的说明（help 用）；Command 在此基础上加上执行方法。"
+      },
+      {
+        "path": "src/core/cli/CommandRegistry.ts",
+        "category": "内核",
+        "physical": 36,
+        "code": 30,
+        "functions": 4,
+        "complexity": 6,
+        "maxComplexity": 2,
+        "responsibility": "已注册的命令：命令名 → Command。"
+      },
+      {
+        "path": "src/core/cli/Interpreter.ts",
+        "category": "内核",
+        "physical": 40,
+        "code": 33,
+        "functions": 5,
+        "complexity": 9,
+        "maxComplexity": 5,
+        "responsibility": "一行文本 → 输出行。"
+      },
+      {
+        "path": "src/core/cli/Repl.ts",
+        "category": "内核",
+        "physical": 68,
+        "code": 61,
+        "functions": 7,
+        "complexity": 13,
+        "maxComplexity": 5,
+        "responsibility": "读一行、执行、打印的循环。"
+      },
+      {
+        "path": "src/core/cli/ReplOptions.ts",
+        "category": "内核",
+        "physical": 6,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "`interface ReplOptions`"
+      },
+      {
+        "path": "src/core/cli/ShowRenderer.ts",
+        "category": "内核",
+        "physical": 9,
+        "code": 7,
+        "functions": 2,
+        "complexity": 3,
+        "maxComplexity": 2,
+        "responsibility": "单个图形的属性明细：首行标签与父级，其后是缩进的明细行。"
+      },
+      {
+        "path": "src/core/cli/Tokenizer.ts",
+        "category": "内核",
+        "physical": 54,
+        "code": 45,
+        "functions": 1,
+        "complexity": 14,
+        "maxComplexity": 14,
+        "responsibility": "把一行输入切成 token。"
+      },
+      {
+        "path": "src/core/cli/TreeDecorator.ts",
+        "category": "内核",
+        "physical": 15,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "扩展点：结构树每行行尾的标签（如 `(box)`、`*`）。"
+      },
+      {
+        "path": "src/core/cli/TreeDecoratorRegistry.ts",
+        "category": "内核",
+        "physical": 21,
+        "code": 18,
+        "functions": 4,
+        "complexity": 5,
+        "maxComplexity": 2,
+        "responsibility": "已注册的树标签，按注册顺序。"
+      },
+      {
+        "path": "src/core/cli/TreeRenderer.ts",
+        "category": "内核",
+        "physical": 66,
+        "code": 57,
+        "functions": 14,
+        "complexity": 18,
+        "maxComplexity": 3,
+        "responsibility": "结构树，属性内联。"
+      },
+      {
+        "path": "src/core/cli/UnknownCommandError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnknownCommandError extends DomainError`"
+      },
+      {
+        "path": "src/core/cli/UnterminatedQuoteError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnterminatedQuoteError extends DomainError`"
+      },
+      {
+        "path": "src/core/edits/AddToEdit.ts",
+        "category": "内核",
+        "physical": 40,
+        "code": 34,
+        "functions": 3,
+        "complexity": 6,
+        "maxComplexity": 4,
+        "responsibility": "把已有图形移入容器，作为最后一个子节点。"
+      },
+      {
+        "path": "src/core/edits/CreateShapeEdit.ts",
+        "category": "内核",
+        "physical": 44,
+        "code": 38,
+        "functions": 4,
+        "complexity": 9,
+        "maxComplexity": 5,
+        "responsibility": "`class CreateShapeEdit implements EditCommand`"
+      },
+      {
+        "path": "src/core/edits/DeleteShapeEdit.ts",
+        "category": "内核",
+        "physical": 28,
+        "code": 25,
+        "functions": 3,
+        "complexity": 3,
+        "maxComplexity": 1,
+        "responsibility": "`class DeleteShapeEdit implements EditCommand`"
+      },
+      {
+        "path": "src/core/edits/EditCommand.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "一次可撤销的编辑（Command 模式）。"
+      },
+      {
+        "path": "src/core/edits/GroupEdit.ts",
+        "category": "内核",
+        "physical": 90,
+        "code": 78,
+        "functions": 11,
+        "complexity": 20,
+        "maxComplexity": 6,
+        "responsibility": "新建容器并收入若干图形。"
+      },
+      {
+        "path": "src/core/edits/History.ts",
+        "category": "内核",
+        "physical": 52,
+        "code": 43,
+        "functions": 6,
+        "complexity": 8,
+        "maxComplexity": 2,
+        "responsibility": "撤销栈与重做栈。"
+      },
+      {
+        "path": "src/core/edits/MoveEdit.ts",
+        "category": "内核",
+        "physical": 40,
+        "code": 37,
+        "functions": 4,
+        "complexity": 6,
+        "maxComplexity": 2,
+        "responsibility": "`class MoveEdit implements EditCommand`"
+      },
+      {
+        "path": "src/core/edits/NothingToRedoError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NothingToRedoError extends DomainError`"
+      },
+      {
+        "path": "src/core/edits/NothingToUndoError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NothingToUndoError extends DomainError`"
+      },
+      {
+        "path": "src/core/edits/ScaleEdit.ts",
+        "category": "内核",
+        "physical": 29,
+        "code": 26,
+        "functions": 3,
+        "complexity": 3,
+        "maxComplexity": 1,
+        "responsibility": "`class ScaleEdit implements EditCommand`"
+      },
+      {
+        "path": "src/core/edits/SetAttributeEdit.ts",
+        "category": "内核",
+        "physical": 80,
+        "code": 66,
+        "functions": 9,
+        "complexity": 15,
+        "maxComplexity": 3,
+        "responsibility": "`set <id> <attr> <value>`。"
+      },
+      {
+        "path": "src/core/edits/UngroupEdit.ts",
+        "category": "内核",
+        "physical": 53,
+        "code": 47,
+        "functions": 4,
+        "complexity": 10,
+        "maxComplexity": 5,
+        "responsibility": "解散容器：子图形提升到容器原来的父级，占据容器原来的位置。"
+      },
+      {
+        "path": "src/core/edits/ZOrderEdit.ts",
+        "category": "内核",
+        "physical": 38,
+        "code": 32,
+        "functions": 5,
+        "complexity": 7,
+        "maxComplexity": 3,
+        "responsibility": "调整同级 z-order：front = 同级最后一个（绘制在最上层），back = 同级第一个。"
+      },
+      {
+        "path": "src/core/index.ts",
+        "category": "内核",
+        "physical": 47,
+        "code": 33,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "—"
+      },
+      {
+        "path": "src/core/io/FileReadError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class FileReadError extends DomainError`"
+      },
+      {
+        "path": "src/core/io/FileSystem.ts",
+        "category": "内核",
+        "physical": 8,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "文件读写的最小抽象。"
+      },
+      {
+        "path": "src/core/io/FileWriteError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class FileWriteError extends DomainError`"
+      },
+      {
+        "path": "src/core/io/InvalidSvgError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidSvgError extends DomainError`"
+      },
+      {
+        "path": "src/core/io/NodeFileSystem.ts",
+        "category": "内核",
+        "physical": 23,
+        "code": 20,
+        "functions": 2,
+        "complexity": 4,
+        "maxComplexity": 2,
+        "responsibility": "真实磁盘上的 UTF-8 文本文件。"
+      },
+      {
+        "path": "src/core/io/ParseResult.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "`interface ParseResult`"
+      },
+      {
+        "path": "src/core/io/SvgParser.ts",
+        "category": "内核",
+        "physical": 201,
+        "code": 192,
+        "functions": 15,
+        "complexity": 59,
+        "maxComplexity": 9,
+        "responsibility": "SVG 文本 → Document。"
+      },
+      {
+        "path": "src/core/io/SvgSerializer.ts",
+        "category": "内核",
+        "physical": 53,
+        "code": 48,
+        "functions": 4,
+        "complexity": 10,
+        "maxComplexity": 6,
+        "responsibility": "Document → SVG 文本。"
+      },
+      {
+        "path": "src/core/model/Document.ts",
+        "category": "内核",
+        "physical": 103,
+        "code": 84,
+        "functions": 15,
+        "complexity": 25,
+        "maxComplexity": 5,
+        "responsibility": "一份 SVG 文档：画布尺寸 + 图形树。"
+      },
+      {
+        "path": "src/core/model/DocumentView.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "`interface DocumentView`"
+      },
+      {
+        "path": "src/core/model/NumberCodec.ts",
+        "category": "内核",
+        "physical": 20,
+        "code": 15,
+        "functions": 2,
+        "complexity": 4,
+        "maxComplexity": 2,
+        "responsibility": "数字与文本之间的唯一转换点：解析用户输入、格式化输出。"
+      },
+      {
+        "path": "src/core/model/errors/CannotGroupIntoDescendantError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class CannotGroupIntoDescendantError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/CannotUngroupCompositeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class CannotUngroupCompositeError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/CannotUngroupTopLevelError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class CannotUngroupTopLevelError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/DomainError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "所有\"用户可见\"的领域错误的基类；message 即规范里 `error:` 之后的文本。"
+      },
+      {
+        "path": "src/core/model/errors/IdAlreadyExistsError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class IdAlreadyExistsError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/InvalidArgumentsError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidArgumentsError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/InvalidCanvasSizeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidCanvasSizeError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/InvalidNumberError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidNumberError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/InvalidScaleFactorError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidScaleFactorError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/InvalidValueError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class InvalidValueError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/NoSuchContainerError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoSuchContainerError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/NoSuchShapeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NoSuchShapeError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/NotAContainerError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class NotAContainerError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/UnknownAttributeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnknownAttributeError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/errors/UnknownShapeTypeError.ts",
+        "category": "内核",
+        "physical": 7,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "`class UnknownShapeTypeError extends DomainError`"
+      },
+      {
+        "path": "src/core/model/extension/AnyShapeScope.ts",
+        "category": "内核",
+        "physical": 15,
+        "code": 11,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "任意图形（类比 CSS 的 `*`）。"
+      },
+      {
+        "path": "src/core/model/extension/AttributeChange.ts",
+        "category": "内核",
+        "physical": 5,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "属性处理器执行一次修改后的结果摘要：执行（及 redo）时显示 `applied`，undo 时显示 `reverted`。"
+      },
+      {
+        "path": "src/core/model/extension/AttributeHandler.ts",
+        "category": "内核",
+        "physical": 23,
+        "code": 9,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "扩展点：某些属性在某类图形上的领域语义（例如 box 的 `fill` 改内部矩形、`label` 改内部文字）。"
+      },
+      {
+        "path": "src/core/model/extension/AttributeHandlerRegistry.ts",
+        "category": "内核",
+        "physical": 57,
+        "code": 54,
+        "functions": 7,
+        "complexity": 18,
+        "maxComplexity": 6,
+        "responsibility": "已注册的属性处理器，以及\"按特异性选一个\"的选择规则。"
+      },
+      {
+        "path": "src/core/model/extension/AttributeScope.ts",
+        "category": "内核",
+        "physical": 16,
+        "code": 7,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "属性处理器声明的作用范围，类比 CSS 选择器：范围越具体，特异性越高。"
+      },
+      {
+        "path": "src/core/model/extension/AttributeTarget.ts",
+        "category": "内核",
+        "physical": 52,
+        "code": 34,
+        "functions": 6,
+        "complexity": 10,
+        "maxComplexity": 4,
+        "responsibility": "交给属性处理器的受限门面：只能读取目标图形的子树，只能通过 `set` 修改子树内图形的属性。"
+      },
+      {
+        "path": "src/core/model/extension/CategoryScope.ts",
+        "category": "内核",
+        "physical": 29,
+        "code": 21,
+        "functions": 6,
+        "complexity": 7,
+        "maxComplexity": 2,
+        "responsibility": "一类图形：全部容器或全部叶子。"
+      },
+      {
+        "path": "src/core/model/extension/ShapeAttributes.ts",
+        "category": "内核",
+        "physical": 30,
+        "code": 23,
+        "functions": 5,
+        "complexity": 8,
+        "maxComplexity": 2,
+        "responsibility": "创建图形时的\"属性名 → 文本值\"袋。"
+      },
+      {
+        "path": "src/core/model/extension/ShapeProvider.ts",
+        "category": "内核",
+        "physical": 24,
+        "code": 8,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "扩展点：一种图形类型。"
+      },
+      {
+        "path": "src/core/model/extension/ShapeRegistry.ts",
+        "category": "内核",
+        "physical": 48,
+        "code": 42,
+        "functions": 5,
+        "complexity": 12,
+        "maxComplexity": 6,
+        "responsibility": "已注册的图形类型：类型名 → ShapeProvider。"
+      },
+      {
+        "path": "src/core/model/extension/ShapeSpec.ts",
+        "category": "内核",
+        "physical": 46,
+        "code": 35,
+        "functions": 6,
+        "complexity": 8,
+        "maxComplexity": 3,
+        "responsibility": "普通图形的 ShapeProvider 便捷实现：\"位置参数表 + 构造函数\"。"
+      },
+      {
+        "path": "src/core/model/extension/TypeScope.ts",
+        "category": "内核",
+        "physical": 21,
+        "code": 15,
+        "functions": 4,
+        "complexity": 4,
+        "maxComplexity": 1,
+        "responsibility": "某一种图形类型（按 `kind`），如 `box`。"
+      },
+      {
+        "path": "src/core/model/shape/Group.ts",
+        "category": "内核",
+        "physical": 130,
+        "code": 118,
+        "functions": 21,
+        "complexity": 33,
+        "maxComplexity": 5,
+        "responsibility": "容器（SVG 的 `<g>`）。"
+      },
+      {
+        "path": "src/core/model/shape/RootGroup.ts",
+        "category": "内核",
+        "physical": 20,
+        "code": 15,
+        "functions": 4,
+        "complexity": 4,
+        "maxComplexity": 1,
+        "responsibility": "画布根（`<svg>` 本身）：一个特殊的容器，不参与按 id 查找，也不能被 ungroup。"
+      },
+      {
+        "path": "src/core/model/shape/Shape.ts",
+        "category": "内核",
+        "physical": 251,
+        "code": 232,
+        "functions": 43,
+        "complexity": 59,
+        "maxComplexity": 4,
+        "responsibility": "所有图形（叶子与容器）的统一抽象 —— 透明式 Composite。"
+      },
+      {
+        "path": "src/core/model/shape/ShapeState.ts",
+        "category": "内核",
+        "physical": 42,
+        "code": 36,
+        "functions": 6,
+        "complexity": 10,
+        "maxComplexity": 2,
+        "responsibility": "图形状态快照（Memento）。"
+      },
+      {
+        "path": "src/core/model/shape/ShapeView.ts",
+        "category": "内核",
+        "physical": 21,
+        "code": 13,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "图形的只读视图：cli 只能通过它观察模型，看不到任何变更方法。"
+      },
+      {
+        "path": "src/core/model/shape/StyleInit.ts",
+        "category": "内核",
+        "physical": 6,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "所有图形共有的外观属性；缺省表示\"不写入该属性，遵循 SVG 渲染默认\"。"
+      },
+      {
+        "path": "src/core/plugin/Contributes.ts",
+        "category": "内核",
+        "physical": 12,
+        "code": 8,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "插件 package.json 中的 `contributes`：四类扩展的注册名列表，缺省为空。"
+      },
+      {
+        "path": "src/core/plugin/Extensions.ts",
+        "category": "内核",
+        "physical": 16,
+        "code": 14,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "全部已生效的扩展。"
+      },
+      {
+        "path": "src/core/plugin/Plugin.ts",
+        "category": "内核",
+        "physical": 13,
+        "code": 5,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "一个插件：在 `activate` 中通过 PluginContext 注册自己提供的扩展。"
+      },
+      {
+        "path": "src/core/plugin/PluginContext.ts",
+        "category": "内核",
+        "physical": 24,
+        "code": 14,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "插件在 activate 中拿到的注册入口。"
+      },
+      {
+        "path": "src/core/plugin/PluginHost.ts",
+        "category": "内核",
+        "physical": 115,
+        "code": 103,
+        "functions": 24,
+        "complexity": 36,
+        "maxComplexity": 5,
+        "responsibility": "插件的唯一注册路径：暂存 → 激活 → 校验 → 整体提交。"
+      },
+      {
+        "path": "src/core/plugin/PluginInstallError.ts",
+        "category": "内核",
+        "physical": 11,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "插件安装失败。"
+      },
+      {
+        "path": "src/core/plugin/StagedRegistrations.ts",
+        "category": "内核",
+        "physical": 75,
+        "code": 58,
+        "functions": 14,
+        "complexity": 15,
+        "maxComplexity": 2,
+        "responsibility": "一个插件在 activate 期间的暂存区，同时是交给插件的 PluginContext。"
+      },
+      {
+        "path": "src/host/Application.ts",
+        "category": "装配处",
+        "physical": 36,
+        "code": 25,
+        "functions": 4,
+        "complexity": 4,
+        "maxComplexity": 1,
+        "responsibility": "装配处：一个 PluginHost，先装内置插件（Phase 1 的 20 条命令与 6 种图形）， 再由组合根（代码装配）或配置加载器（配置装配）追加可选插件，最后建出 Editor 与 Repl。"
+      },
+      {
+        "path": "src/main.ts",
+        "category": "装配处",
+        "physical": 46,
+        "code": 35,
+        "functions": 3,
+        "complexity": 10,
+        "maxComplexity": 7,
+        "responsibility": "—"
+      },
+      {
+        "path": "vscode-svg/svg-helper/src/SvgBadgeProvider.ts",
+        "category": "VSCode 扩展",
+        "physical": 27,
+        "code": 16,
+        "functions": 2,
+        "complexity": 5,
+        "maxComplexity": 4,
+        "responsibility": "为 Explorer 中的 .svg 文件附加 `[]` 标记。"
+      },
+      {
+        "path": "vscode-svg/svg-helper/src/SvgOutlineProvider.ts",
+        "category": "VSCode 扩展",
+        "physical": 54,
+        "code": 40,
+        "functions": 6,
+        "complexity": 12,
+        "maxComplexity": 5,
+        "responsibility": "把 SvgOutlineParser 产出的 OutlineNode 树适配成 VSCode 的 DocumentSymbol 树。"
+      },
+      {
+        "path": "vscode-svg/svg-helper/src/extension.ts",
+        "category": "VSCode 扩展",
+        "physical": 21,
+        "code": 14,
+        "functions": 2,
+        "complexity": 2,
+        "maxComplexity": 1,
+        "responsibility": "扩展入口。"
+      },
+      {
+        "path": "vscode-svg/svg-helper/src/outline/OutlineNode.ts",
+        "category": "VSCode 扩展",
+        "physical": 26,
+        "code": 16,
+        "functions": 2,
+        "complexity": 3,
+        "maxComplexity": 2,
+        "responsibility": "源码中的一段字符区间，[start, end)，按 UTF-16 偏移计（与 TextDocument.positionAt 一致）。"
+      },
+      {
+        "path": "vscode-svg/svg-helper/src/outline/SvgOutlineParser.ts",
+        "category": "VSCode 扩展",
+        "physical": 223,
+        "code": 203,
+        "functions": 13,
+        "complexity": 53,
+        "maxComplexity": 10,
+        "responsibility": "解析结果：成功时给出根元素列表；XML 不完整/不合法时给出原因与出错位置，而不是抛异常。"
+      }
+    ]
+  }
+}
