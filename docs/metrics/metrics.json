@@ -1,6 +1,6 @@
 {
   "base": "final (25183b7)",
-  "head": "HEAD (4dda382)",
+  "head": "HEAD (4fe8512)",
   "baseTotals": {
     "内核": {
       "files": 87,
@@ -30,26 +30,26 @@
   "headTotals": {
     "内核": {
       "files": 88,
-      "physical": 2881,
-      "code": 2396,
-      "functions": 338,
-      "complexity": 550,
+      "physical": 2900,
+      "code": 2407,
+      "functions": 340,
+      "complexity": 552,
       "maxComplexity": 14
     },
     "装配处": {
       "files": 4,
-      "physical": 321,
-      "code": 265,
+      "physical": 323,
+      "code": 267,
       "functions": 28,
       "complexity": 81,
       "maxComplexity": 9
     },
     "插件": {
-      "files": 37,
-      "physical": 1031,
-      "code": 866,
-      "functions": 150,
-      "complexity": 187,
+      "files": 44,
+      "physical": 1212,
+      "code": 1005,
+      "functions": 168,
+      "complexity": 219,
       "maxComplexity": 5
     }
   },
@@ -1040,6 +1040,76 @@
         "category": "插件",
         "physical": 4,
         "code": 3,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "—"
+      },
+      {
+        "path": "plugins/shape-box/src/Box.ts",
+        "category": "插件",
+        "physical": 60,
+        "code": 50,
+        "functions": 9,
+        "complexity": 14,
+        "maxComplexity": 4,
+        "responsibility": "带标题的矩形框：一个容器，必有两个子部件 `<id>-rect`（rect）与 `<id>-label`（text）。"
+      },
+      {
+        "path": "plugins/shape-box/src/BoxAttributes.ts",
+        "category": "插件",
+        "physical": 27,
+        "code": 19,
+        "functions": 2,
+        "complexity": 5,
+        "maxComplexity": 4,
+        "responsibility": "AttributeHandler（作用于类型 box）： fill → 只改内部矩形的 fill（不像普通 g 那样递归到全部子节点） label → 改写内部文字的内容（g 本身没有 label 属性，不必扩张内核白名单） 只经由 AttributeTarget 读写目标子树；一次 set 的撤销与失败回滚由内核的快照负责。"
+      },
+      {
+        "path": "plugins/shape-box/src/BoxPlugin.ts",
+        "category": "插件",
+        "physical": 23,
+        "code": 17,
+        "functions": 1,
+        "complexity": 4,
+        "maxComplexity": 4,
+        "responsibility": "图形插件 box：一个类型（ShapeProvider）、一个属性处理器、一个树标签。"
+      },
+      {
+        "path": "plugins/shape-box/src/BoxProvider.ts",
+        "category": "插件",
+        "physical": 44,
+        "code": 32,
+        "functions": 4,
+        "complexity": 6,
+        "maxComplexity": 2,
+        "responsibility": "ShapeProvider：`create box <id> <x> <y> <w> <h> \"<label>\"`。"
+      },
+      {
+        "path": "plugins/shape-box/src/BoxTypeLabel.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 8,
+        "functions": 1,
+        "complexity": 2,
+        "maxComplexity": 2,
+        "responsibility": "TreeDecorator：在 box 容器行尾追加 `(box)`，例如 `g#n1 (box)`。"
+      },
+      {
+        "path": "plugins/shape-box/src/RequiredPartError.ts",
+        "category": "插件",
+        "physical": 8,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "delete / addto / group 试图把必要子部件从 box 中摘走。"
+      },
+      {
+        "path": "plugins/shape-box/src/index.ts",
+        "category": "插件",
+        "physical": 8,
+        "code": 7,
         "functions": 0,
         "complexity": 0,
         "maxComplexity": 0,
@@ -2158,8 +2228,8 @@
       {
         "path": "src/core/plugin/PluginContext.ts",
         "category": "内核",
-        "physical": 24,
-        "code": 14,
+        "physical": 32,
+        "code": 16,
         "functions": 0,
         "complexity": 0,
         "maxComplexity": 0,
@@ -2168,10 +2238,10 @@
       {
         "path": "src/core/plugin/PluginHost.ts",
         "category": "内核",
-        "physical": 115,
-        "code": 103,
-        "functions": 24,
-        "complexity": 36,
+        "physical": 119,
+        "code": 107,
+        "functions": 25,
+        "complexity": 37,
         "maxComplexity": 5,
         "responsibility": "插件的唯一注册路径：暂存 → 激活 → 校验 → 整体提交。"
       },
@@ -2188,10 +2258,10 @@
       {
         "path": "src/core/plugin/StagedRegistrations.ts",
         "category": "内核",
-        "physical": 75,
-        "code": 58,
-        "functions": 14,
-        "complexity": 15,
+        "physical": 82,
+        "code": 63,
+        "functions": 15,
+        "complexity": 16,
         "maxComplexity": 2,
         "responsibility": "一个插件在 activate 期间的暂存区，同时是交给插件的 PluginContext。"
       },
@@ -2228,8 +2298,8 @@
       {
         "path": "src/main.ts",
         "category": "装配处",
-        "physical": 77,
-        "code": 62,
+        "physical": 79,
+        "code": 64,
         "functions": 7,
         "complexity": 19,
         "maxComplexity": 9,

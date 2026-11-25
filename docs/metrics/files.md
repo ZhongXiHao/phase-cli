@@ -1,7 +1,7 @@
 # 文件清单与职责
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (4dda382)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (4fe8512)。口径见脚本头部注释。
 
 职责取自每个文件第一个导出声明的文档注释首句。
 
@@ -93,10 +93,10 @@
 | `src/core/plugin/Contributes.ts` | 8 | 0 | 插件 package.json 中的 `contributes`：四类扩展的注册名列表，缺省为空。 |
 | `src/core/plugin/Extensions.ts` | 14 | 0 | 全部已生效的扩展。 |
 | `src/core/plugin/Plugin.ts` | 5 | 0 | 一个插件：在 `activate` 中通过 PluginContext 注册自己提供的扩展。 |
-| `src/core/plugin/PluginContext.ts` | 14 | 0 | 插件在 activate 中拿到的注册入口。 |
-| `src/core/plugin/PluginHost.ts` | 103 | 36 | 插件的唯一注册路径：暂存 → 激活 → 校验 → 整体提交。 |
+| `src/core/plugin/PluginContext.ts` | 16 | 0 | 插件在 activate 中拿到的注册入口。 |
+| `src/core/plugin/PluginHost.ts` | 107 | 37 | 插件的唯一注册路径：暂存 → 激活 → 校验 → 整体提交。 |
 | `src/core/plugin/PluginInstallError.ts` | 6 | 1 | 插件安装失败。 |
-| `src/core/plugin/StagedRegistrations.ts` | 58 | 15 | 一个插件在 activate 期间的暂存区，同时是交给插件的 PluginContext。 |
+| `src/core/plugin/StagedRegistrations.ts` | 63 | 16 | 一个插件在 activate 期间的暂存区，同时是交给插件的 PluginContext。 |
 
 ## 装配处（4 个文件）
 
@@ -105,9 +105,9 @@
 | `src/host/Application.ts` | 25 | 4 | 装配处：一个 PluginHost，先装内置插件（Phase 1 的 20 条命令与 6 种图形）， 再由组合根（代码装配）或配置加载器（配置装配）追加可选插件，最后建出 Editor 与 Repl。 |
 | `src/host/PluginConfig.ts` | 48 | 17 | `plugins.config.json` 中的一项。 |
 | `src/host/PluginLoader.ts` | 130 | 41 | 加载器把插件交给谁：Application / PluginHost 的 install（与代码装配同一条注册与校验路径）。 |
-| `src/main.ts` | 62 | 19 | — |
+| `src/main.ts` | 64 | 19 | — |
 
-## 插件（37 个文件）
+## 插件（44 个文件）
 
 | 文件 | 代码行 | 圈复杂度 | 职责 |
 |---|---:|---:|---|
@@ -121,6 +121,13 @@
 | `plugins/command-stats/src/index.ts` | 3 | 0 | — |
 | `plugins/command-stats/src/StatsCommand.ts` | 22 | 7 | `stats`：从画布子节点起按当前子节点顺序深度优先遍历。 |
 | `plugins/command-stats/src/StatsPlugin.ts` | 8 | 1 | 命令插件：只注册一条 `stats`。 |
+| `plugins/shape-box/src/Box.ts` | 50 | 14 | 带标题的矩形框：一个容器，必有两个子部件 `<id>-rect`（rect）与 `<id>-label`（text）。 |
+| `plugins/shape-box/src/BoxAttributes.ts` | 19 | 5 | AttributeHandler（作用于类型 box）： fill → 只改内部矩形的 fill（不像普通 g 那样递归到全部子节点） label → 改写内部文字的内容（g 本身没有 label 属性，不必扩张内核白名单） 只经由 AttributeTarget 读写目标子树；一次 set 的撤销与失败回滚由内核的快照负责。 |
+| `plugins/shape-box/src/BoxPlugin.ts` | 17 | 4 | 图形插件 box：一个类型（ShapeProvider）、一个属性处理器、一个树标签。 |
+| `plugins/shape-box/src/BoxProvider.ts` | 32 | 6 | ShapeProvider：`create box <id> <x> <y> <w> <h> "<label>"`。 |
+| `plugins/shape-box/src/BoxTypeLabel.ts` | 8 | 2 | TreeDecorator：在 box 容器行尾追加 `(box)`，例如 `g#n1 (box)`。 |
+| `plugins/shape-box/src/index.ts` | 7 | 0 | — |
+| `plugins/shape-box/src/RequiredPartError.ts` | 6 | 1 | delete / addto / group 试图把必要子部件从 box 中摘走。 |
 | `src/builtin/commands/AddToCommand.ts` | 10 | 2 | `class AddToCommand extends ArgCountCommand` |
 | `src/builtin/commands/BackCommand.ts` | 9 | 2 | `class BackCommand extends ArgCountCommand` |
 | `src/builtin/commands/BuiltinCommandsPlugin.ts` | 50 | 3 | 内置命令插件：Phase 1 的 20 条命令，经同一条注册路径装入。 |
