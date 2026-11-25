@@ -1,6 +1,6 @@
 {
   "base": "final (25183b7)",
-  "head": "HEAD (4fe8512)",
+  "head": "HEAD (b47af57)",
   "baseTotals": {
     "内核": {
       "files": 87,
@@ -38,18 +38,18 @@
     },
     "装配处": {
       "files": 4,
-      "physical": 323,
-      "code": 267,
+      "physical": 325,
+      "code": 269,
       "functions": 28,
       "complexity": 81,
       "maxComplexity": 9
     },
     "插件": {
-      "files": 44,
-      "physical": 1212,
-      "code": 1005,
-      "functions": 168,
-      "complexity": 219,
+      "files": 47,
+      "physical": 1293,
+      "code": 1057,
+      "functions": 179,
+      "complexity": 234,
       "maxComplexity": 5
     }
   },
@@ -1110,6 +1110,36 @@
         "category": "插件",
         "physical": 8,
         "code": 7,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "—"
+      },
+      {
+        "path": "plugins/tree-star/src/ModifiedStar.ts",
+        "category": "插件",
+        "physical": 64,
+        "code": 39,
+        "functions": 10,
+        "complexity": 14,
+        "maxComplexity": 4,
+        "responsibility": "树标签 `modified-star`：为\"与上次保存（或打开）时内容不一致\"的节点在行尾追加 `*`。"
+      },
+      {
+        "path": "plugins/tree-star/src/TreeStarPlugin.ts",
+        "category": "插件",
+        "physical": 13,
+        "code": 10,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "树标签插件：同一个 ModifiedStar 实例既是树标签，又观察文档的打开与保存（用于建立快照）。"
+      },
+      {
+        "path": "plugins/tree-star/src/index.ts",
+        "category": "插件",
+        "physical": 4,
+        "code": 3,
         "functions": 0,
         "complexity": 0,
         "maxComplexity": 0,
@@ -2298,8 +2328,8 @@
       {
         "path": "src/main.ts",
         "category": "装配处",
-        "physical": 79,
-        "code": 64,
+        "physical": 81,
+        "code": 66,
         "functions": 7,
         "complexity": 19,
         "maxComplexity": 9,

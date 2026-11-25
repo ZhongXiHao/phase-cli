@@ -1,16 +1,16 @@
 # 代码度量
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (4fe8512)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (b47af57)。口径见脚本头部注释。
 
 ## 行数（CLI，按 内核 / 装配处 / 插件）
 
 | 类别 | 文件数 final | 文件数 HEAD | 代码行 final | 代码行 HEAD | 增量 | 物理行 HEAD |
 |---|---:|---:|---:|---:|---:|---:|
 | 内核 | 87 | 88 | 2505 | 2407 | -98 | 2900 |
-| 装配处 | 1 | 4 | 16 | 267 | +251 | 323 |
-| 插件 | 0 | 44 | 0 | 1005 | +1005 | 1212 |
-| **合计** | 88 | 136 | 2521 | 3679 | +1158 | 4435 |
+| 装配处 | 1 | 4 | 16 | 269 | +253 | 325 |
+| 插件 | 0 | 47 | 0 | 1057 | +1057 | 1293 |
+| **合计** | 88 | 139 | 2521 | 3733 | +1212 | 4518 |
 
 final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。HEAD 中内核 = `src/core`，装配处 = `src/main.ts`、`src/host`，插件 = `src/builtin`、`plugins`。
 
@@ -20,8 +20,8 @@ final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。
 |---|---:|---:|---:|---:|---:|---:|
 | 内核 | 560 | 552 | -8 | 340 | 1.62 | 14 |
 | 装配处 | 5 | 81 | +76 | 28 | 2.89 | 9 |
-| 插件 | 0 | 219 | +219 | 168 | 1.30 | 5 |
-| **合计** | 565 | 852 | +287 | 536 | 1.59 | 14 |
+| 插件 | 0 | 234 | +234 | 179 | 1.31 | 5 |
+| **合计** | 565 | 867 | +302 | 547 | 1.59 | 14 |
 
 ### 圈复杂度变化最大的 15 个文件
 
@@ -35,6 +35,7 @@ final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。
 | `src/host/PluginConfig.ts` | （新增） | 0 | 17 | +17 |
 | `src/core/plugin/StagedRegistrations.ts` | （新增） | 0 | 16 | +16 |
 | `plugins/shape-box/src/Box.ts` | （新增） | 0 | 14 | +14 |
+| `plugins/tree-star/src/ModifiedStar.ts` | （新增） | 0 | 14 | +14 |
 | `src/main.ts` | 同左 | 5 | 19 | +14 |
 | `src/core/model/extension/ShapeRegistry.ts` | （新增） | 0 | 12 | +12 |
 | `plugins/command-dir/src/DirCommand.ts` | （新增） | 0 | 10 | +10 |
@@ -43,7 +44,6 @@ final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。
 | `src/model/shape/ShapeFactory.ts` | （已删除） | 9 | 0 | -9 |
 | `src/cli/CommandTable.ts` | （已删除） | 8 | 0 | -8 |
 | `plugins/command-dir/src/NodeDirectoryReader.ts` | （新增） | 0 | 7 | +7 |
-| `plugins/command-stats/src/StatsCommand.ts` | （新增） | 0 | 7 | +7 |
 
 ## VSCode 扩展（单独统计，不计入 CLI）
 

@@ -1,7 +1,7 @@
 # 文件清单与职责
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (4fe8512)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (b47af57)。口径见脚本头部注释。
 
 职责取自每个文件第一个导出声明的文档注释首句。
 
@@ -105,9 +105,9 @@
 | `src/host/Application.ts` | 25 | 4 | 装配处：一个 PluginHost，先装内置插件（Phase 1 的 20 条命令与 6 种图形）， 再由组合根（代码装配）或配置加载器（配置装配）追加可选插件，最后建出 Editor 与 Repl。 |
 | `src/host/PluginConfig.ts` | 48 | 17 | `plugins.config.json` 中的一项。 |
 | `src/host/PluginLoader.ts` | 130 | 41 | 加载器把插件交给谁：Application / PluginHost 的 install（与代码装配同一条注册与校验路径）。 |
-| `src/main.ts` | 64 | 19 | — |
+| `src/main.ts` | 66 | 19 | — |
 
-## 插件（44 个文件）
+## 插件（47 个文件）
 
 | 文件 | 代码行 | 圈复杂度 | 职责 |
 |---|---:|---:|---|
@@ -128,6 +128,9 @@
 | `plugins/shape-box/src/BoxTypeLabel.ts` | 8 | 2 | TreeDecorator：在 box 容器行尾追加 `(box)`，例如 `g#n1 (box)`。 |
 | `plugins/shape-box/src/index.ts` | 7 | 0 | — |
 | `plugins/shape-box/src/RequiredPartError.ts` | 6 | 1 | delete / addto / group 试图把必要子部件从 box 中摘走。 |
+| `plugins/tree-star/src/index.ts` | 3 | 0 | — |
+| `plugins/tree-star/src/ModifiedStar.ts` | 39 | 14 | 树标签 `modified-star`：为"与上次保存（或打开）时内容不一致"的节点在行尾追加 `*`。 |
+| `plugins/tree-star/src/TreeStarPlugin.ts` | 10 | 1 | 树标签插件：同一个 ModifiedStar 实例既是树标签，又观察文档的打开与保存（用于建立快照）。 |
 | `src/builtin/commands/AddToCommand.ts` | 10 | 2 | `class AddToCommand extends ArgCountCommand` |
 | `src/builtin/commands/BackCommand.ts` | 9 | 2 | `class BackCommand extends ArgCountCommand` |
 | `src/builtin/commands/BuiltinCommandsPlugin.ts` | 50 | 3 | 内置命令插件：Phase 1 的 20 条命令，经同一条注册路径装入。 |
