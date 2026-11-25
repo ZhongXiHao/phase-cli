@@ -123,7 +123,7 @@ VSCODE_EXE="<VSCode 安装目录>/Code.exe" npm test
 
 ## 第二部分：CLI 插件式重构
 
-> 进度：节点「命令插件完成」。`box`、两个树标签、配置加载器在后续节点补充。
+> 进度：节点「`box` 接入」进行中：配置加载器已完成。`box`、两个树标签在后续节点补充。
 
 ### B.0 目录与三类代码
 
@@ -137,8 +137,9 @@ src/
 │   ├── cli/       Command、TreeDecorator 两个扩展点及其注册表；Interpreter、Repl、TreeRenderer
 │   └── plugin/    Plugin、PluginContext、PluginHost（唯一的注册与校验路径）
 ├── builtin/     内置插件：shapes/（rect circle ellipse line text g）、commands/（Phase 1 的 20 条命令）
-├── host/        装配处：Application（PluginHost + 内置插件 + Editor/Repl）
-└── main.ts      组合根（方式 A 的插件清单在这里）
+├── host/        装配处：Application（PluginHost + 内置插件 + Editor/Repl）、PluginLoader 与 PluginConfig（方式 B）
+└── main.ts      组合根：方式 A 的插件清单 CODE_PLUGINS，以及选择装配方式的启动参数
+plugins.config.json  方式 B 的插件清单
 plugins/         可选插件包，每个包有自己的 package.json（含 contributes）、src/、tests/
 ├── command-stats/   stats 命令
 └── command-dir/     dir 命令与目录访问适配器
@@ -220,3 +221,62 @@ plugins/         可选插件包，每个包有自己的 package.json（含 cont
 - 符号链接（Windows 上包括 junction）一律显示为 `[LINK]`，不跟随其目标，也不判断目标是目录还是文件。
 - 标记统一补齐到 6 个字符再加一个空格，所以 `[DIR]` 后有两个空格，`[FILE]` 和 `[LINK]` 后有一个。
 - `dir` 不接触 `CommandContext.editor`：没有文档时可用；成功或失败都不改变文档、dirty 状态和 undo/redo 历史，也不会解除 `save` 之后的撤销限制（均有测试）。
+
+### B.5 两种装配方式与配置加载器
+
+两种方式最后都调用同一个 `PluginHost.install(plugin, { options, manifest })`，暂存、激活、查重、冲突检查、清单比较和失败回滚都在这里完成（见 B.1）。两者的差别只在最外层：由谁实例化插件，由谁决定装哪些插件。
+
+| | 方式 A：改代码 | 方式 B：改配置（缺省） |
+|---|---|---|
+| 插件清单 | [src/main.ts](../src/main.ts) 的 `CODE_PLUGINS` | 仓库根的 [plugins.config.json](../plugins.config.json) |
+| 谁实例化 | 组合根 `new XxxPlugin()` | [`PluginLoader`](../src/host/PluginLoader.ts)：按模块名动态导入，取默认导出 |
+| options | `CODE_PLUGINS` 项的 `options` | 配置项的 `options`，原样交给 `PluginContext.options` |
+| 清单比较 | 不比较（`manifest` 省略，靠类型检查） | 用插件包 `package.json` 的 `contributes` 比较 |
+| 启动 | `npm run cli -- --assembly=code` | `npm run cli`，或 `--assembly=config`、`--config=<path>` |
+
+`--builtin-only` 两种都不装，只保留 Phase 1 的内置命令和图形。目前两份清单列的是同样的插件（stats、dir），因此两种方式启动后行为相同。
+
+**配置格式**：
+
+```json
+{
+  "plugins": [
+    { "module": "@svgframe/plugin-command-stats" },
+    { "module": "./plugins/command-dir", "options": {}, "enabled": true }
+  ]
+}
+```
+
+- `module`（必填，非空字符串）：
+  - 以 `./`、`../` 开头的按配置文件所在目录解析，与当前工作目录无关。
+  - 其余按 Node 的模块解析规则解析，起点同样是配置文件所在目录。
+  - 两种写法都交给 `createRequire(<配置文件>).resolve()`，加载器里没有任何插件名。
+  - 根 `package.json` 用 npm workspaces（`"workspaces": ["plugins/*"]`）把 `plugins/*` 链接为 `node_modules/@svgframe/*`，所以包名写法可以直接用。
+- `options`（可选，对象，缺省 `{}`）：原样交给插件。
+- `enabled`（可选，布尔，缺省 `true`）：为 `false` 时完全跳过，连模块也不解析。
+- 未知键忽略。
+
+**加载流程**：按数组顺序逐项处理：解析模块 → `import()` → 取默认导出（插件类以无参构造实例化，也可以直接导出插件对象）→ 从模块文件向上找最近的 `package.json`，读出其中的 `contributes`（缺省为空）→ `install`。
+
+**失败处理**：每种失败都只打印一行 `error: …`，然后继续处理下一项，主程序不退出。
+
+| 失败 | 输出 | 判断方式 |
+|---|---|---|
+| 模块找不到 | `error: plugin not found: <module>` | 只有模块解析失败才算这一类 |
+| 没有默认导出 | `error: plugin has no default export: <module>` | 模块里 `default` 为 `undefined` |
+| `contributes` 与实际注册不一致 | `error: plugin manifest mismatch: <name> (declared: …, registered: …)` | `PluginHost` 按类别比较名称集合 |
+| `activate` 抛错 | `error: plugin failed to activate: <name> (<reason>)` | `PluginHost` 报出 |
+| 注册名重复（与内置或之前的插件） | `error: duplicate registration: <category>/<name>` | `PluginHost` 报出 |
+| 模块存在，但求值失败或它的依赖缺失 | `error: plugin failed to load: <module> (<reason>)` | 解析已经成功，所以不会误报为"找不到" |
+| 默认导出不是插件，或 `contributes` 格式错误 | `error: plugin failed to load: <module> (…)` | |
+| 配置语法或结构不合法 | `error: invalid plugin config` | 整份配置先全部校验，任何一处不合法就一个插件也不装，只用内置能力启动 |
+| 配置文件不存在 | （无输出） | 视为没有可选插件 |
+
+清单不一致、激活失败、重复注册这三种情况下，该插件的全部暂存注册都会撤销；已经装好的插件保留，后面的插件继续加载。这些错误行在横幅之前打印。
+
+**测试**：
+- [tests/host/PluginLoader.test.ts](../tests/host/PluginLoader.test.ts)（21 条）：在临时目录里写出配置和纯 JS 的插件包，逐条覆盖上表的每一行，以及顺序、`options` 传递、`enabled: false`、相对路径与包名两种写法、回滚。
+- [tests/e2e/Cli.test.ts](../tests/e2e/Cli.test.ts)：真实启动进程，检查各个启动参数和配置错误时的输出。
+- 双装配一致性有两处：
+  - `npm run transcripts -- assembly`：在只含固定文件的临时目录里，用 `--assembly=code` 和 `--assembly=config` 分别回放 [doc/transcript/cli-2-commands.txt](transcript/cli-2-commands.txt)，日志写在该目录之外，比较结果逐字节相同。
+  - e2e 测试在同一个固定目录里做同样的比较。
