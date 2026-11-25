@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import DirPlugin from '../plugins/command-dir/src/index.js';
 import StatsPlugin from '../plugins/command-stats/src/index.js';
 import { NodeFileSystem } from './core/io/NodeFileSystem.js';
 import type { Plugin } from './core/plugin/Plugin.js';
@@ -15,6 +16,7 @@ import { Application } from './host/Application.js';
  */
 const CODE_PLUGINS: ReadonlyArray<{ plugin: Plugin; options?: Record<string, unknown> }> = [
   { plugin: new StatsPlugin() },
+  { plugin: new DirPlugin() },
 ];
 
 async function main(): Promise<void> {
