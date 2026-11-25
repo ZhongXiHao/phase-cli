@@ -123,7 +123,7 @@ VSCODE_EXE="<VSCode 安装目录>/Code.exe" npm test
 
 ## 第二部分：CLI 插件式重构
 
-> 进度：节点「`box` 接入」。`modified-star` 标签、ADR 与迭代报告在后续节点补充。
+> 进度：节点「标签完成」。ADR、依赖图与迭代报告在收尾节点补充。
 
 ### B.0 目录与三类代码
 
@@ -143,7 +143,8 @@ plugins.config.json  方式 B 的插件清单
 plugins/         可选插件包，每个包有自己的 package.json（含 contributes）、src/、tests/
 ├── command-stats/   stats 命令
 ├── command-dir/     dir 命令与目录访问适配器
-└── shape-box/       box 图形、box 的 fill / label 处理器、(box) 标签
+├── shape-box/       box 图形、box 的 fill / label 处理器、(box) 标签
+└── tree-star/       modified-star 标签
 ```
 
 依赖规则由 `npm run deps`（dependency-cruiser）检查：内核不得依赖 `src/builtin`、`src/host`、`plugins`；插件只能导入 `src/core/index.ts`，彼此之间互不依赖；内核内部仍按 model ← edits / io ← app ← cli ← plugin 单向分层。
@@ -158,7 +159,7 @@ plugins/         可选插件包，每个包有自己的 package.json（含 cont
 | 职责 | 一种图形类型：`create` 的参数解析与构造（`create`）、读回（`fromElement`）、读回后的不变量校验（`checkReadback`） | 一条命令：命令名、用法、help 文案、执行（`run`） | 结构树每行行尾的一个标签（`decorate`） | 某些属性在某类图形上的领域语义（`apply`），带作用范围 `scope` |
 | 注册表 | `ShapeRegistry` | `CommandRegistry` | `TreeDecoratorRegistry` | `AttributeHandlerRegistry` |
 | 内核调用处 | `ShapeRegistry.create()` ← `CreateShapeEdit.execute()`；`ShapeRegistry.readerFor()`、`provider.fromElement()`、`provider.checkReadback()` ← `SvgParser.build()` | `CommandRegistry.dispatch()` ← `Interpreter.run()` | `TreeRenderer.labelsFor()` ← `renderDocument()` / `renderSubtree()` / `walk()` | `AttributeHandlerRegistry.resolve()` 与 `handler.apply()` ← `SetAttributeEdit.execute()` |
-| 已有实现 | `ShapeSpec`（便捷实现）× 6：`BuiltinShapesPlugin` 中的 rect circle ellipse line text g；可选：`BoxProvider`（`plugins/shape-box`） | `ArgCountCommand`（便捷基类）× 20：`BuiltinCommandsPlugin`；可选：`StatsCommand`（`plugins/command-stats`）、`DirCommand`（`plugins/command-dir`） | `BoxTypeLabel`（`(box)`，`plugins/shape-box`）；（后续：`modified-star`） | `BoxAttributes`（box 的 `fill` / `label`，`plugins/shape-box`） |
+| 已有实现 | `ShapeSpec`（便捷实现）× 6：`BuiltinShapesPlugin` 中的 rect circle ellipse line text g；可选：`BoxProvider`（`plugins/shape-box`） | `ArgCountCommand`（便捷基类）× 20：`BuiltinCommandsPlugin`；可选：`StatsCommand`（`plugins/command-stats`）、`DirCommand`（`plugins/command-dir`） | `BoxTypeLabel`（`(box)`，`plugins/shape-box`）、`ModifiedStar`（`*`，`plugins/tree-star`） | `BoxAttributes`（box 的 `fill` / `label`，`plugins/shape-box`） |
 | 不装可选扩展时 | 只有六种图形；`create box` 报 `unknown shape type: box (is the plugin loaded?)`；读到 `data-kind="box"` 降级为普通 `g` 并警告 | 只有 Phase 1 的 20 条命令；`stats` / `dir` 报 unknown command | 没有标签，`tree` 输出与 Phase 1 逐字节相同 | `set` 完全按 Phase 1 白名单规则 |
 | 违反契约时 | 类型名重复：安装时 `duplicate registration: shapes/<type>`；`create` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，文档不变；新子树内任一 id 冲突 → `id already exists`，整条命令不留痕迹；`checkReadback` 不通过 → 降级为普通元素并 `warning:` | 命令名重复：`duplicate registration: commands/<name>`；`run` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，会话继续 | 名字重复：`duplicate registration: decorators/<name>`；`decorate` 抛异常 → 本次 `tree` 输出 `error: internal: …`，文档不变 | 名字重复：`duplicate registration: attributes/<name>`；与已注册处理器同属性、同特异性、范围重叠 → 安装时 `attribute handler conflict: …`；`apply` 抛错或越出目标子树 → 恢复快照、报错、不入 undo 栈、不转入白名单规则 |
 
@@ -330,3 +331,34 @@ plugins/         可选插件包，每个包有自己的 package.json（含 cont
 - [BoxPlugin.test.ts](../plugins/shape-box/tests/BoxPlugin.test.ts)：用测试替身代替扩展上下文，不装任何其他插件，连内置图形也不装。覆盖注册内容与 `contributes` 一致、`options.fill`、子部件的创建参数、读回校验。
 - [BoxSession.test.ts](../plugins/shape-box/tests/BoxSession.test.ts)：在缺省装配上跑命令。覆盖完整的 §6.1 版本 B，以及嵌套、id 冲突、必要子部件、`set` 的 undo/redo 与失败回滚、序列化、降级、重复 id。
 - 会话 [doc/transcript/cli-2-box.txt](transcript/cli-2-box.txt)：§6.1 版本 B 加上读回和不变量检查。用两种装配方式分别回放，输出逐字节相同（`npm run transcripts -- assembly`，现在覆盖全部 4 个会话，包括 Phase 1 的两个）。
+
+### B.7 树标签：`modified-star` 与 `(box)` 并存
+
+[plugins/tree-star](../plugins/tree-star/)（`@svgframe/plugin-tree-star`）提供一个类 [`ModifiedStar`](../plugins/tree-star/src/ModifiedStar.ts)，它同时实现两个接口：
+- `TreeDecorator`，注册名 `modified-star`；
+- `DocumentListener`：在打开、保存时建立快照。
+
+`DocumentListener` 不属于四个扩展点，所以不参与清单比较，`contributes` 只声明 `decorators: [modified-star]`。插件的状态（当前文档的只读视图、节点快照、整份文档的快照）全部在实例字段里，没有模块级变量。两个会话各用一个插件实例时互不影响，有测试。
+
+**语义**（收尾节点会写成 ADR）：
+
+| 取舍 | 选择 | 理由 |
+|---|---|---|
+| dirty 判定 | **按内容与上次保存（或打开）时比较**：`undo` 回到保存点、或手动改回原值后，`*` 消失 | `*` 回答"现在保存会不会改变文件"；undo/redo 栈不写入文件。和常见编辑器的习惯一致 |
+| 节点的"内容" | 自身属性 + 文本 + 父节点 id | `move` 容器时实际变的是叶子坐标，所以标叶子；换了父节点的节点也标 |
+| 祖先传播 | **不传播**：子孙被修改、子节点增减时，容器行不标 `*` | 修改很深的节点时，不会出现一长串 `*` |
+| 标题行 `svg (WxH)` | 代表整份文档：画布尺寸、任一节点的内容、节点集合、兄弟顺序有一项与快照不同，就标 `*` | 删除节点、`front` / `back` 不改变任何节点的自身内容，只能在这里看出来 |
+| 新建节点 | **立即标记**（id 不在快照里） | 它还不在已保存的文件中；建了又删则回到保存点 |
+| 基准 | `init`、`read` 成功、`save` 成功时整体替换快照；失败的 `read` / `save` 不影响快照 | 依赖 `Editor` 只在成功时通知 `DocumentListener` |
+| 拼接顺序 | **按注册（装配）顺序**，两份插件清单都把 `modified-star` 放在 `box` 之后，所以显示为 `g#n1 (box) *` | 渲染器本来就按注册顺序拼接，不认识具体标签；`*` 总在行尾 |
+
+Phase 1 在 `save` 时会清空 undo 历史，所以撤销不会越过保存点。"undo 回到保存点"指的是保存之后编辑、再撤销这些编辑。
+
+这套语义只用到了原有的 `DocumentListener` 通知，**内核和渲染器都没有改动**。
+
+**测试**：
+- [ModifiedStar.test.ts](../plugins/tree-star/tests/ModifiedStar.test.ts)（13 条）：只装本插件。状态机覆盖"编辑 → 保存 → 再编辑 → undo 回到保存点 → redo → 手动改回原值"、`read` 成功和失败、`init`、另存为，以及每一种编辑落在哪一行（深层修改、移动容器、`addto`、`group`、`delete`、`back`、`canvas`、`tree <id>`）、实例隔离、不装插件时的树。
+- [tests/plugins/LabelCoexistence.test.ts](../tests/plugins/LabelCoexistence.test.ts)：两个标签并存时的输出，以及交换装配顺序后拼接顺序随之交换、两个插件都不用改。
+- 会话 [doc/transcript/cli-2-labels.txt](transcript/cli-2-labels.txt)：两种装配方式下输出逐字节相同。
+
+`--builtin-only` 不装任何标签，`tree` 的输出和 `final` 逐字节相同。[cli-2-box](transcript/expected/cli-2-box.out) 的预期输出里，第一次 `tree` 在保存之前，所以各行都多了 `*`。[tests/e2e/Cli.test.ts](../tests/e2e/Cli.test.ts) 的第一条用例检查缺省启动下的树，同样改成了带 `*` 的期望。
