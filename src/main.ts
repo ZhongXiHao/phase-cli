@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import DirPlugin from '../plugins/command-dir/src/index.js';
 import StatsPlugin from '../plugins/command-stats/src/index.js';
 import BoxPlugin from '../plugins/shape-box/src/index.js';
+import TreeStarPlugin from '../plugins/tree-star/src/index.js';
 import { NodeFileSystem } from './core/io/NodeFileSystem.js';
 import type { Plugin } from './core/plugin/Plugin.js';
 import { PluginInstallError } from './core/plugin/PluginInstallError.js';
@@ -25,6 +26,7 @@ const CODE_PLUGINS: ReadonlyArray<{ plugin: Plugin; options?: Record<string, unk
   { plugin: new StatsPlugin() },
   { plugin: new DirPlugin() },
   { plugin: new BoxPlugin() },
+  { plugin: new TreeStarPlugin() },
 ];
 
 const DEFAULT_CONFIG = fileURLToPath(new URL('../plugins.config.json', import.meta.url));
