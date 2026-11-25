@@ -1,7 +1,7 @@
 # 文件清单与职责
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (bec8f2d)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (5fc31f2)。口径见脚本头部注释。
 
 职责取自每个文件第一个导出声明的文档注释首句。
 
@@ -103,12 +103,22 @@
 | 文件 | 代码行 | 圈复杂度 | 职责 |
 |---|---:|---:|---|
 | `src/host/Application.ts` | 25 | 4 | 装配处：一个 PluginHost，先装内置插件（Phase 1 的 20 条命令与 6 种图形）， 再由组合根（代码装配）或配置加载器（配置装配）追加可选插件，最后建出 Editor 与 Repl。 |
-| `src/main.ts` | 35 | 10 | — |
+| `src/main.ts` | 40 | 10 | — |
 
-## 插件（27 个文件）
+## 插件（37 个文件）
 
 | 文件 | 代码行 | 圈复杂度 | 职责 |
 |---|---:|---:|---|
+| `plugins/command-dir/src/DirCommand.ts` | 30 | 10 | 适配器模式中的 Client：`dir` 只认识 DirectoryReader，不知道背后是 Node 的 fs 还是测试替身。 |
+| `plugins/command-dir/src/DirectoryEntry.ts` | 4 | 0 | 目录中的一个直接子项。 |
+| `plugins/command-dir/src/DirectoryReader.ts` | 4 | 0 | 适配器模式中的 Target：`dir` 命令所需要的、最小的目录访问接口。 |
+| `plugins/command-dir/src/DirectoryReadError.ts` | 6 | 1 | 目录读取失败（不存在、无权限、不是目录……）；内核打印为 `error: cannot read directory: <path>`。 |
+| `plugins/command-dir/src/DirPlugin.ts` | 14 | 3 | 命令插件：注册 `dir`。 |
+| `plugins/command-dir/src/index.ts` | 7 | 0 | — |
+| `plugins/command-dir/src/NodeDirectoryReader.ts` | 24 | 7 | 适配器模式中的 Adapter：把 Node 的 `fs.readdirSync(path, { withFileTypes: true })`（Adaptee） 转成 DirectoryReader（Target）。 |
+| `plugins/command-stats/src/index.ts` | 3 | 0 | — |
+| `plugins/command-stats/src/StatsCommand.ts` | 22 | 7 | `stats`：从画布子节点起按当前子节点顺序深度优先遍历。 |
+| `plugins/command-stats/src/StatsPlugin.ts` | 8 | 1 | 命令插件：只注册一条 `stats`。 |
 | `src/builtin/commands/AddToCommand.ts` | 10 | 2 | `class AddToCommand extends ArgCountCommand` |
 | `src/builtin/commands/BackCommand.ts` | 9 | 2 | `class BackCommand extends ArgCountCommand` |
 | `src/builtin/commands/BuiltinCommandsPlugin.ts` | 50 | 3 | 内置命令插件：Phase 1 的 20 条命令，经同一条注册路径装入。 |

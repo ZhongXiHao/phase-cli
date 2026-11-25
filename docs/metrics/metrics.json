@@ -1,6 +1,6 @@
 {
   "base": "final (25183b7)",
-  "head": "HEAD (bec8f2d)",
+  "head": "HEAD (5fc31f2)",
   "baseTotals": {
     "内核": {
       "files": 87,
@@ -38,18 +38,18 @@
     },
     "装配处": {
       "files": 2,
-      "physical": 82,
-      "code": 60,
+      "physical": 87,
+      "code": 65,
       "functions": 7,
       "complexity": 14,
       "maxComplexity": 7
     },
     "插件": {
-      "files": 27,
-      "physical": 865,
-      "code": 744,
-      "functions": 130,
-      "complexity": 158,
+      "files": 37,
+      "physical": 1031,
+      "code": 866,
+      "functions": 150,
+      "complexity": 187,
       "maxComplexity": 5
     }
   },
@@ -945,6 +945,106 @@
       }
     ],
     "head": [
+      {
+        "path": "plugins/command-dir/src/DirCommand.ts",
+        "category": "插件",
+        "physical": 39,
+        "code": 30,
+        "functions": 7,
+        "complexity": 10,
+        "maxComplexity": 3,
+        "responsibility": "适配器模式中的 Client：`dir` 只认识 DirectoryReader，不知道背后是 Node 的 fs 还是测试替身。"
+      },
+      {
+        "path": "plugins/command-dir/src/DirPlugin.ts",
+        "category": "插件",
+        "physical": 21,
+        "code": 14,
+        "functions": 3,
+        "complexity": 3,
+        "maxComplexity": 1,
+        "responsibility": "命令插件：注册 `dir`。"
+      },
+      {
+        "path": "plugins/command-dir/src/DirectoryEntry.ts",
+        "category": "插件",
+        "physical": 5,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "目录中的一个直接子项。"
+      },
+      {
+        "path": "plugins/command-dir/src/DirectoryReadError.ts",
+        "category": "插件",
+        "physical": 8,
+        "code": 6,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "目录读取失败（不存在、无权限、不是目录……）；内核打印为 `error: cannot read directory: <path>`。"
+      },
+      {
+        "path": "plugins/command-dir/src/DirectoryReader.ts",
+        "category": "插件",
+        "physical": 9,
+        "code": 4,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "适配器模式中的 Target：`dir` 命令所需要的、最小的目录访问接口。"
+      },
+      {
+        "path": "plugins/command-dir/src/NodeDirectoryReader.ts",
+        "category": "插件",
+        "physical": 31,
+        "code": 24,
+        "functions": 3,
+        "complexity": 7,
+        "maxComplexity": 4,
+        "responsibility": "适配器模式中的 Adapter：把 Node 的 `fs.readdirSync(path, { withFileTypes: true })`（Adaptee） 转成 DirectoryReader（Target）。"
+      },
+      {
+        "path": "plugins/command-dir/src/index.ts",
+        "category": "插件",
+        "physical": 8,
+        "code": 7,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "—"
+      },
+      {
+        "path": "plugins/command-stats/src/StatsCommand.ts",
+        "category": "插件",
+        "physical": 30,
+        "code": 22,
+        "functions": 5,
+        "complexity": 7,
+        "maxComplexity": 3,
+        "responsibility": "`stats`：从画布子节点起按当前子节点顺序深度优先遍历。"
+      },
+      {
+        "path": "plugins/command-stats/src/StatsPlugin.ts",
+        "category": "插件",
+        "physical": 11,
+        "code": 8,
+        "functions": 1,
+        "complexity": 1,
+        "maxComplexity": 1,
+        "responsibility": "命令插件：只注册一条 `stats`。"
+      },
+      {
+        "path": "plugins/command-stats/src/index.ts",
+        "category": "插件",
+        "physical": 4,
+        "code": 3,
+        "functions": 0,
+        "complexity": 0,
+        "maxComplexity": 0,
+        "responsibility": "—"
+      },
       {
         "path": "src/builtin/commands/AddToCommand.ts",
         "category": "插件",
@@ -2108,8 +2208,8 @@
       {
         "path": "src/main.ts",
         "category": "装配处",
-        "physical": 46,
-        "code": 35,
+        "physical": 51,
+        "code": 40,
         "functions": 3,
         "complexity": 10,
         "maxComplexity": 7,
