@@ -7,7 +7,7 @@ Commands (a line starting with # is a comment; use "double quotes" for arguments
   read <file.svg>                                  load an SVG file as the current document
   save [file.svg]                                  save the document (no argument: back to the path it was read from)
   canvas [w] [h]                                   show canvas size, or resize it
-  create <type> <id> [params…] [in <containerId>]  create a shape: rect | circle | ellipse | line | text | g
+  create <type> <id> [params…] [in <containerId>]  create a shape: rect | circle | ellipse | line | text | g | box
   delete <id>                                      delete a shape (a container with all its descendants)
   move <id> <dx> <dy>                              translate by (dx, dy); a container moves as a whole
   scale <id> <factor>                              scale position and size by factor (> 0); recursive for containers

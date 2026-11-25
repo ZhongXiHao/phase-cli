@@ -6,11 +6,11 @@
  *   node scripts/transcripts.mjs final     Phase 1 兼容：tag `final` 与当前版本（--builtin-only）逐字节比较
  *   node scripts/transcripts.mjs record    用当前版本重新生成 doc/transcript/expected/*.out
  *   node scripts/transcripts.mjs check     当前版本与 expected/*.out 逐字节比较
- *   node scripts/transcripts.mjs assembly  双装配：Phase 2 会话分别用 --assembly=code 与 --assembly=config 回放，逐字节比较
+ *   node scripts/transcripts.mjs assembly  双装配：全部会话分别用 --assembly=code 与 --assembly=config 回放，逐字节比较
  *
  * 会话文件只含命令与注释，经 stdin 输入（与 `<启动入口> < cli-1.txt` 相同）。
  * 文件名以 `cli-1` 开头的是 Phase 1 会话：用 --builtin-only 运行，并与 `final` 对照；
- * 其余是 Phase 2 会话：record / check 用缺省装配（配置），assembly 模式比较两种装配。
+ * 其余是 Phase 2 会话：record / check 用缺省装配（配置）。assembly 模式对全部会话比较两种装配（插件集合相同）。
  */
 import { spawnSync, execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -100,7 +100,7 @@ if (mode === 'final') {
     ok = compare('final vs current --builtin-only', transcript, old, now) && ok;
   }
 } else if (mode === 'assembly') {
-  for (const transcript of transcripts().filter((t) => !basename(t).startsWith('cli-1'))) {
+  for (const transcript of transcripts()) {
     const code = replay(CURRENT_ENTRY, transcript, ['--assembly=code']);
     const config = replay(CURRENT_ENTRY, transcript, ['--assembly=config']);
     ok = compare('--assembly=code vs --assembly=config', transcript, code, config) && ok;
