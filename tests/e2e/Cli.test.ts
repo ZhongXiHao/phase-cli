@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -68,5 +68,55 @@ describe('CLI process', () => {
     const { stdout, status } = runCli([script]);
     expect(status).toBe(0);
     expect(stdout).not.toContain('rect#r created');
+  });
+});
+
+describe('assembling optional plugins', () => {
+  const work = mkdtempSync(join(tmpdir(), 'svg-editor-assembly-'));
+  mkdirSync(join(work, 'assets'));
+  writeFileSync(join(work, 'demo.svg'), '<svg/>');
+  afterAll(() => rmSync(work, { recursive: true, force: true }));
+
+  const runIn = (cwd: string, args: string[], input: string) =>
+    spawnSync(process.execPath, [join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), join(ROOT, 'src', 'main.ts'), ...args], {
+      cwd,
+      input,
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+
+  it('code and config assembly give byte-identical output for the same session in the same fixed directory', () => {
+    const session = readFileSync(join(ROOT, 'doc', 'transcript', 'cli-2-commands.txt'), 'utf8').replace('save out.svg', '');
+    const code = runIn(work, ['--assembly=code'], session);
+    const config = runIn(work, ['--assembly=config'], session);
+    expect(code.status).toBe(0);
+    expect(code.stderr).toBe('');
+    expect(code.stdout).toContain('svg> dir\n[DIR]  assets\n[FILE] demo.svg\n');
+    expect(code.stdout).toContain('rect: 2  circle: 1  text: 2  (total 5, containers 2)');
+    expect(config.stdout).toBe(code.stdout);
+    expect(runIn(work, [], session).stdout).toBe(config.stdout); // 缺省即配置装配
+  });
+
+  it('--builtin-only loads neither', () => {
+    const { stdout } = runIn(work, ['--builtin-only'], 'stats\ndir\n');
+    expect(stdout).toContain("svg> stats\nerror: unknown command: stats (type 'help' for commands)\n");
+    expect(stdout).toContain("svg> dir\nerror: unknown command: dir (type 'help' for commands)\n");
+  });
+
+  it('config errors are printed before the banner and startup continues', () => {
+    writeFileSync(join(work, 'bad.json'), '{ nope');
+    const bad = runIn(work, ['--config=bad.json'], 'init 1 1\n');
+    expect(bad.status).toBe(0);
+    expect(bad.stdout.startsWith("error: invalid plugin config\nsvg-editor 0.1 — type 'help' for commands\n")).toBe(true);
+    expect(bad.stdout).toContain('canvas 1x1 created');
+
+    writeFileSync(join(work, 'missing.json'), JSON.stringify({ plugins: [{ module: './nowhere' }] }));
+    expect(runIn(work, ['--config=missing.json'], '').stdout.split('\n')[0]).toBe('error: plugin not found: ./nowhere');
+  });
+
+  it('an unknown assembly is a startup error', () => {
+    const { stderr, status } = runIn(work, ['--assembly=magic'], '');
+    expect(status).toBe(1);
+    expect(stderr.trim()).toBe('error: unknown assembly: magic (use code or config)');
   });
 });

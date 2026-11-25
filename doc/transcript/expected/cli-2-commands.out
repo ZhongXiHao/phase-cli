@@ -1,0 +1,81 @@
+svg-editor 0.1 — type 'help' for commands
+
+svg> # Phase 2 command plugins: stats and dir (the working directory holds only the fixtures)
+svg> help
+Commands (a line starting with # is a comment; use "double quotes" for arguments with spaces):
+  init [w] [h]                                     new empty canvas (default 800x600)
+  read <file.svg>                                  load an SVG file as the current document
+  save [file.svg]                                  save the document (no argument: back to the path it was read from)
+  canvas [w] [h]                                   show canvas size, or resize it
+  create <type> <id> [params…] [in <containerId>]  create a shape: rect | circle | ellipse | line | text | g
+  delete <id>                                      delete a shape (a container with all its descendants)
+  move <id> <dx> <dy>                              translate by (dx, dy); a container moves as a whole
+  scale <id> <factor>                              scale position and size by factor (> 0); recursive for containers
+  set <id> <attr> <value>                          set fill | stroke | stroke-width | a geometry attribute | text
+  group <newGid> <id1> <id2>…                      wrap existing shapes into a new container
+  ungroup <gid>                                    dissolve a container, lifting its children one level
+  addto <gid> <id>                                 move an existing shape into a container (as last child)
+  front <id>                                       bring to front among siblings
+  back <id>                                        send to back among siblings
+  tree [id]                                        show the structure tree (whole document, or the subtree of <id>)
+  show <id>                                        show the attributes of one shape
+  undo                                             undo the last edit command
+  redo                                             redo the last undone edit command
+  help                                             show all commands and their syntax
+  exit                                             leave the editor (Ctrl+D also works)
+  stats                                            count leaf shapes by type, and containers
+  dir                                              list files and subdirectories of the working directory
+svg> # dir works before any document exists
+svg> dir
+[DIR]  assets
+[FILE] other.svg
+svg> stats
+error: no document. use 'init' or 'read' first
+svg> init 400 300
+canvas 400x300 created
+svg> stats
+(total 0, containers 0)
+svg> create rect r1 10 10 50 30
+rect#r1 created
+svg> create circle c1 100 100 20
+circle#c1 created
+svg> create g g1
+g#g1 created
+svg> create text t1 0 0 "hello" in g1
+text#t1 created in g#g1
+svg> create g g2 in g1
+g#g2 created in g#g1
+svg> create rect r2 0 0 5 5 in g2
+rect#r2 created in g#g2
+svg> create text t2 5 5 "x" in g2
+text#t2 created in g#g2
+svg> stats
+rect: 2  circle: 1  text: 2  (total 5, containers 2)
+svg> # stats and dir are not edits: undo still removes the last create
+svg> dir
+[DIR]  assets
+[FILE] other.svg
+svg> undo
+text#t2 removed
+svg> stats
+rect: 2  circle: 1  text: 1  (total 4, containers 2)
+svg> redo
+text#t2 created in g#g2
+svg> front r1
+rect#r1 brought to front
+svg> stats
+circle: 1  text: 2  rect: 2  (total 5, containers 2)
+svg> save out.svg
+saved to out.svg (7 elements)
+svg> dir
+[DIR]  assets
+[FILE] other.svg
+[FILE] out.svg
+svg> undo
+error: undo not allowed after io command
+svg> # argument errors
+svg> stats now
+error: usage: stats
+svg> dir assets
+error: usage: dir
+svg> 

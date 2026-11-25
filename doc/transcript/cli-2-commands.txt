@@ -1,0 +1,28 @@
+# Phase 2 command plugins: stats and dir (the working directory holds only the fixtures)
+help
+# dir works before any document exists
+dir
+stats
+init 400 300
+stats
+create rect r1 10 10 50 30
+create circle c1 100 100 20
+create g g1
+create text t1 0 0 "hello" in g1
+create g g2 in g1
+create rect r2 0 0 5 5 in g2
+create text t2 5 5 "x" in g2
+stats
+# stats and dir are not edits: undo still removes the last create
+dir
+undo
+stats
+redo
+front r1
+stats
+save out.svg
+dir
+undo
+# argument errors
+stats now
+dir assets
