@@ -24,7 +24,11 @@ export class PluginHost {
   private readonly installed: string[] = [];
 
   install(plugin: Plugin, { options = {}, manifest }: InstallOptions = {}): void {
-    const staged = new StagedRegistrations(options, () => this.extensions.shapes.types());
+    const staged = new StagedRegistrations(
+      options,
+      () => this.extensions.shapes.types(),
+      (type, id, args) => this.extensions.shapes.create(type, id, args),
+    );
     try {
       plugin.activate(staged);
     } catch (error) {

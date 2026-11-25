@@ -3,6 +3,7 @@ import type { Command } from '../cli/Command.js';
 import type { TreeDecorator } from '../cli/TreeDecorator.js';
 import type { AttributeHandler } from '../model/extension/AttributeHandler.js';
 import type { ShapeProvider } from '../model/extension/ShapeProvider.js';
+import type { Shape } from '../model/shape/Shape.js';
 import type { ExtensionCategory } from './Contributes.js';
 import type { PluginContext } from './PluginContext.js';
 
@@ -22,6 +23,7 @@ export class StagedRegistrations implements PluginContext {
   constructor(
     readonly options: Readonly<Record<string, unknown>>,
     private readonly committedShapeTypes: () => readonly string[],
+    private readonly committedShapeFactory: (type: string, id: string, args: readonly string[]) => Shape,
   ) {}
 
   registerShape(provider: ShapeProvider): void {
@@ -51,6 +53,11 @@ export class StagedRegistrations implements PluginContext {
 
   shapeTypes(): readonly string[] {
     return this.committedShapeTypes();
+  }
+
+  /** 不受 close() 限制：复合图形在之后的 create 中调用。 */
+  createShape(type: string, id: string, args: readonly string[]): Shape {
+    return this.committedShapeFactory(type, id, args);
   }
 
   close(): void {

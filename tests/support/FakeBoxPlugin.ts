@@ -14,8 +14,6 @@ import {
   type ShapeView,
   type TreeDecorator,
 } from '../../src/core/index.js';
-import { Rect } from '../../src/builtin/shapes/Rect.js';
-import { Text } from '../../src/builtin/shapes/Text.js';
 
 /**
  * 测试替身：一个最小的复合图形插件（`fbox` = 矩形 + 文字，序列化为 `<g data-kind="fbox">`）。
@@ -74,14 +72,18 @@ export class FakeBoxProvider implements ShapeProvider {
   readonly type = 'fbox';
   readonly elementName = 'g';
 
+  constructor(private readonly context: PluginContext) {}
+
   create(id: string, args: readonly string[]): Shape {
     if (args.length !== 5) {
       throw new InvalidArgumentsError('create fbox <id> <x> <y> <w> <h> "<label>"');
     }
-    const [x, y, w, h] = args.slice(0, 4).map((a) => NumberCodec.parse(a)) as [number, number, number, number];
+    const [x, y, , h] = args.slice(0, 4).map((a) => NumberCodec.parse(a)) as [number, number, number, number];
     const box = new FakeBox(id);
-    box.insertChild(new Rect(`${id}-rect`, x, y, w, h, { fill: '#4a90d9' }));
-    box.insertChild(new Text(`${id}-label`, x + 20, y + h / 2 + 5, args[4] as string));
+    // 子部件经由已注册的 rect / text 类型创建，不依赖提供它们的插件
+    box.insertChild(this.context.createShape('rect', `${id}-rect`, [...args.slice(0, 4), '#4a90d9']));
+    const [tx, ty] = [x + 20, y + h / 2 + 5].map((n) => NumberCodec.format(n)) as [string, string];
+    box.insertChild(this.context.createShape('text', `${id}-label`, [tx, ty, args[4] as string]));
     return box;
   }
 
@@ -126,7 +128,7 @@ export class FakeBoxPlugin implements Plugin {
   readonly name = 'fake-box';
 
   activate(context: PluginContext): void {
-    context.registerShape(new FakeBoxProvider());
+    context.registerShape(new FakeBoxProvider(context));
     context.registerAttributeHandler(new FakeBoxAttributes());
     context.registerTreeDecorator(new FakeBoxLabel());
   }

@@ -191,3 +191,22 @@ describe('document listeners', () => {
     expect(log.events).toEqual(['opened 10x20', 'saved 1', 'opened 10x20']);
   });
 });
+
+describe('PluginContext.createShape', () => {
+  it('builds parts through the registered providers, with the same argument checks as `create`', () => {
+    let captured: PluginContext | undefined;
+    const { run } = TestKernel.session(new InMemoryFileSystem(), { name: 'probe', activate: (ctx) => (captured = ctx) });
+    run('init');
+    const context = captured as PluginContext;
+    // activate 早已返回，仍可调用
+    expect(context.createShape('rect', 'r', ['1', '2', '3', '4']).describe()).toBe('x=1 y=2 w=3 h=4');
+    expect(() => context.createShape('rect', 'r', ['1'])).toThrow('usage: create rect <id> <x> <y> <w> <h> [fill]');
+    expect(() => context.createShape('star', 's', [])).toThrow('unknown shape type: star (is the plugin loaded?)');
+  });
+
+  it('sees types registered by plugins installed later', () => {
+    let captured: PluginContext | undefined;
+    TestKernel.session(new InMemoryFileSystem(), { name: 'probe', activate: (ctx) => (captured = ctx) }, new FakeBoxPlugin());
+    expect((captured as PluginContext).createShape('fbox', 'b', ['0', '0', '1', '1', 'x']).kind).toBe('fbox');
+  });
+});
