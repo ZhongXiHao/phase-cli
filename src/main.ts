@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import StatsPlugin from '../plugins/command-stats/src/index.js';
 import { NodeFileSystem } from './core/io/NodeFileSystem.js';
 import type { Plugin } from './core/plugin/Plugin.js';
 import { PluginInstallError } from './core/plugin/PluginInstallError.js';
@@ -12,7 +13,9 @@ import { Application } from './host/Application.js';
  *   <命令> | npm run cli                 管道输入
  *   npm run cli -- --builtin-only …      只装内置插件（与 Phase 1 对照）
  */
-const CODE_PLUGINS: ReadonlyArray<{ plugin: Plugin; options?: Record<string, unknown> }> = [];
+const CODE_PLUGINS: ReadonlyArray<{ plugin: Plugin; options?: Record<string, unknown> }> = [
+  { plugin: new StatsPlugin() },
+];
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

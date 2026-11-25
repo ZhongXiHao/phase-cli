@@ -6,7 +6,7 @@
     "cli": "tsx src/main.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "deps": "depcruise src --config .dependency-cruiser.cjs",
+    "deps": "depcruise src plugins --config .dependency-cruiser.cjs",
     "check": "npm run typecheck && npm run deps && npm test",
     "coverage": "vitest run --coverage --coverage.include=src/**/*.ts --coverage.exclude=src/main.ts",
     "metrics": "node scripts/metrics.mjs",
