@@ -2,6 +2,7 @@ import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import DirPlugin from '../plugins/command-dir/src/index.js';
 import StatsPlugin from '../plugins/command-stats/src/index.js';
+import BoxPlugin from '../plugins/shape-box/src/index.js';
 import { NodeFileSystem } from './core/io/NodeFileSystem.js';
 import type { Plugin } from './core/plugin/Plugin.js';
 import { PluginInstallError } from './core/plugin/PluginInstallError.js';
@@ -23,6 +24,7 @@ import { PluginLoader } from './host/PluginLoader.js';
 const CODE_PLUGINS: ReadonlyArray<{ plugin: Plugin; options?: Record<string, unknown> }> = [
   { plugin: new StatsPlugin() },
   { plugin: new DirPlugin() },
+  { plugin: new BoxPlugin() },
 ];
 
 const DEFAULT_CONFIG = fileURLToPath(new URL('../plugins.config.json', import.meta.url));
