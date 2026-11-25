@@ -123,7 +123,7 @@ VSCODE_EXE="<VSCode 安装目录>/Code.exe" npm test
 
 ## 第二部分：CLI 插件式重构
 
-> 进度：节点「`box` 接入」进行中：配置加载器已完成。`box`、两个树标签在后续节点补充。
+> 进度：节点「`box` 接入」。`modified-star` 标签、ADR 与迭代报告在后续节点补充。
 
 ### B.0 目录与三类代码
 
@@ -142,7 +142,8 @@ src/
 plugins.config.json  方式 B 的插件清单
 plugins/         可选插件包，每个包有自己的 package.json（含 contributes）、src/、tests/
 ├── command-stats/   stats 命令
-└── command-dir/     dir 命令与目录访问适配器
+├── command-dir/     dir 命令与目录访问适配器
+└── shape-box/       box 图形、box 的 fill / label 处理器、(box) 标签
 ```
 
 依赖规则由 `npm run deps`（dependency-cruiser）检查：内核不得依赖 `src/builtin`、`src/host`、`plugins`；插件只能导入 `src/core/index.ts`，彼此之间互不依赖；内核内部仍按 model ← edits / io ← app ← cli ← plugin 单向分层。
@@ -157,7 +158,7 @@ plugins/         可选插件包，每个包有自己的 package.json（含 cont
 | 职责 | 一种图形类型：`create` 的参数解析与构造（`create`）、读回（`fromElement`）、读回后的不变量校验（`checkReadback`） | 一条命令：命令名、用法、help 文案、执行（`run`） | 结构树每行行尾的一个标签（`decorate`） | 某些属性在某类图形上的领域语义（`apply`），带作用范围 `scope` |
 | 注册表 | `ShapeRegistry` | `CommandRegistry` | `TreeDecoratorRegistry` | `AttributeHandlerRegistry` |
 | 内核调用处 | `ShapeRegistry.create()` ← `CreateShapeEdit.execute()`；`ShapeRegistry.readerFor()`、`provider.fromElement()`、`provider.checkReadback()` ← `SvgParser.build()` | `CommandRegistry.dispatch()` ← `Interpreter.run()` | `TreeRenderer.labelsFor()` ← `renderDocument()` / `renderSubtree()` / `walk()` | `AttributeHandlerRegistry.resolve()` 与 `handler.apply()` ← `SetAttributeEdit.execute()` |
-| 已有实现 | `ShapeSpec`（便捷实现）× 6：`BuiltinShapesPlugin` 中的 rect circle ellipse line text g | `ArgCountCommand`（便捷基类）× 20：`BuiltinCommandsPlugin`；可选：`StatsCommand`（`plugins/command-stats`）、`DirCommand`（`plugins/command-dir`） | （后续：`modified-star`、`(box)`） | （后续：box 的 `fill` / `label`） |
+| 已有实现 | `ShapeSpec`（便捷实现）× 6：`BuiltinShapesPlugin` 中的 rect circle ellipse line text g；可选：`BoxProvider`（`plugins/shape-box`） | `ArgCountCommand`（便捷基类）× 20：`BuiltinCommandsPlugin`；可选：`StatsCommand`（`plugins/command-stats`）、`DirCommand`（`plugins/command-dir`） | `BoxTypeLabel`（`(box)`，`plugins/shape-box`）；（后续：`modified-star`） | `BoxAttributes`（box 的 `fill` / `label`，`plugins/shape-box`） |
 | 不装可选扩展时 | 只有六种图形；`create box` 报 `unknown shape type: box (is the plugin loaded?)`；读到 `data-kind="box"` 降级为普通 `g` 并警告 | 只有 Phase 1 的 20 条命令；`stats` / `dir` 报 unknown command | 没有标签，`tree` 输出与 Phase 1 逐字节相同 | `set` 完全按 Phase 1 白名单规则 |
 | 违反契约时 | 类型名重复：安装时 `duplicate registration: shapes/<type>`；`create` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，文档不变；新子树内任一 id 冲突 → `id already exists`，整条命令不留痕迹；`checkReadback` 不通过 → 降级为普通元素并 `warning:` | 命令名重复：`duplicate registration: commands/<name>`；`run` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，会话继续 | 名字重复：`duplicate registration: decorators/<name>`；`decorate` 抛异常 → 本次 `tree` 输出 `error: internal: …`，文档不变 | 名字重复：`duplicate registration: attributes/<name>`；与已注册处理器同属性、同特异性、范围重叠 → 安装时 `attribute handler conflict: …`；`apply` 抛错或越出目标子树 → 恢复快照、报错、不入 undo 栈、不转入白名单规则 |
 
@@ -166,18 +167,21 @@ plugins/         可选插件包，每个包有自己的 package.json（含 cont
 | | 说明 |
 |---|---|
 | `Plugin` | `name` + `activate(context)`；只做注册 |
-| `PluginContext` | 四个 `register*` + `addDocumentListener` + `options` + `shapeTypes()` |
+| `PluginContext` | 四个 `register*` + `addDocumentListener` + `options` + `shapeTypes()` + `createShape(type, id, args)` |
 | `PluginHost.install(plugin, { options, manifest })` | 两种装配方式共用的唯一路径：暂存 → `activate` → 查重 → 处理器冲突 → 清单比较（给出时）→ 整体提交。任何一步失败抛 `PluginInstallError`，该插件的暂存注册全部丢弃，已安装插件不受影响 |
 | 失败信息 | `plugin failed to activate: <name> (<reason>)`、`duplicate registration: <category>/<name>`、`attribute handler conflict: …`、`plugin manifest mismatch: <name> (declared: …, registered: …)` |
 
 ### B.2 为复合图形预留的内核钩子
 
-`box` 接入时内核改动必须为 0，因此本节点就把它需要的钩子全部放进内核，并用测试替身 `fbox`（[tests/support/FakeBoxPlugin.ts](../tests/support/FakeBoxPlugin.ts)，只使用 `src/core/index.ts`）逐项验证（[tests/core/CompositeHooks.test.ts](../tests/core/CompositeHooks.test.ts)）：
+`box` 接入时内核改动必须为 0，因此本节点就把它需要的钩子全部放进内核，并用测试替身 `fbox`（[tests/support/FakeBoxPlugin.ts](../tests/support/FakeBoxPlugin.ts)，只使用 `src/core/index.ts`）逐项验证（[tests/core/CompositeHooks.test.ts](../tests/core/CompositeHooks.test.ts)）。
+
+其中 `createShape` 是在接入 `box` 之前、单独一次内核提交里补上的。原先 `fbox` 直接导入内置插件的 `Rect`、`Text` 类来搭子部件，测试能通过；但真正的插件既不能导入内核内部文件，也不能依赖别的插件，所以这个缺口在动手写 `box` 时才暴露。补上之后，`fbox` 也改为经由 `createShape` 创建子部件，不再导入任何内置插件。
 
 | 需要 | 内核钩子 |
 |---|---|
 | 树显示 `g#n1`，命令反馈显示 `box#n1` | `ShapeView.tag`（元素名）与 `kind`（类型名）分开；序列化与树按 `tag`，`label()` 按 `kind` |
 | 创建反馈 `box#n1 created (g#n1 + rect#n1-rect + text#n1-label)` | `Shape.compositionNote()` |
+| 用已注册的 rect / text 类型搭子部件，而不依赖提供它们的插件 | `PluginContext.createShape(type, id, args)` → `ShapeRegistry.create()` |
 | 创建前检查整棵新子树的 id | `Document.assertSubtreeIdsFree()` ← `CreateShapeEdit` |
 | `data-kind` 读回、未装插件时降级 | `ShapeProvider.type / elementName` + `ShapeRegistry.readerFor(elementName, dataKind)` |
 | 缺子部件时不生成不完整的 box | `ShapeProvider.checkReadback()` + `SvgParser.degrade()` |
@@ -280,3 +284,49 @@ plugins/         可选插件包，每个包有自己的 package.json（含 cont
 - 双装配一致性有两处：
   - `npm run transcripts -- assembly`：在只含固定文件的临时目录里，用 `--assembly=code` 和 `--assembly=config` 分别回放 [doc/transcript/cli-2-commands.txt](transcript/cli-2-commands.txt)，日志写在该目录之外，比较结果逐字节相同。
   - e2e 测试在同一个固定目录里做同样的比较。
+
+### B.6 图形插件 `box`
+
+[plugins/shape-box](../plugins/shape-box/)（`@svgframe/plugin-shape-box`）只经 `src/core/index.ts` 使用内核，向三个扩展点各注册一项，与 `package.json` 的 `contributes` 一致：
+
+| 扩展点 | 实现 | 作用 |
+|---|---|---|
+| `ShapeProvider` | [`BoxProvider`](../plugins/shape-box/src/BoxProvider.ts) → [`Box`](../plugins/shape-box/src/Box.ts)（继承 `Group`） | `create box <id> <x> <y> <w> <h> "<label>"`；读回 `<g data-kind="box">` |
+| `AttributeHandler` | [`BoxAttributes`](../plugins/shape-box/src/BoxAttributes.ts)，作用范围 `TypeScope('box')` | `fill` 只改 `<id>-rect`；`label` 改写 `<id>-label` 的文本 |
+| `TreeDecorator` | [`BoxTypeLabel`](../plugins/shape-box/src/BoxTypeLabel.ts) | box 行尾追加 `(box)`，无状态 |
+
+`options.fill`（可选，非空字符串）是新建 box 的框体颜色，缺省为 `#4a90d9`；不合法时 `activate` 抛错，表现为 `plugin failed to activate`。
+
+**取舍**（ADR 节点会整理成正式记录）：
+- **子部件**：
+  - id 由 `<id>-rect`、`<id>-label` 派生，见 `Box.partIds`。
+  - 两个部件经 `createShape('rect' | 'text', …)` 创建，参数校验沿用 rect / text 自己的规则。
+  - 标题位于 `(x + 20, y + h/2 + 5)`，与 Phase 1 §4.4 的示例一致。
+- **id 冲突**：创建前由内核检查整棵新子树的 id，有冲突则整条命令失败，不留下任何节点。
+- **必要子部件**：`delete`、`addto`、`group` 试图摘走 `<id>-rect` 或 `<id>-label` 时一律拒绝，报 `cannot detach <part>: required part of box <id>`。
+  - 直接编辑子部件（例如 `set n1-rect stroke red`）仍然允许。
+  - 往 box 里追加、删除额外子节点也允许。
+  - `ungroup` 拒绝。
+- **`fill` 的语义**：普通 `g` 的 `set fill` 会递归改所有子节点；box 的处理器只改框体，标题和额外子节点不受影响。处理器覆盖不到的属性（如 `stroke`）仍按 Phase 1 的 `g` 规则处理。
+- **读回**：带 `data-kind="box"` 的元素按以下规则处理：
+  - 装了插件：还原为 box。
+  - 没装插件：降级为普通 `g`，并给出警告。
+  - 缺少必要子部件，或子部件类型不对：用 `warning: box n1 is missing part …` 或 `… part n1-rect is a circle, expected rect` 警告，并降级为普通 `g`，不会生成不完整的 box。
+  - 重复 id 违反全局唯一性，整个读入被拒绝，当前文档保持不变。
+
+**两种装配方式各演示一次**：从同一个内核提交分出两个分支，各自接入 `box`，再合并回 `main`。
+
+| | 方式 A：改代码 | 方式 B：改配置 |
+|---|---|---|
+| 分支 | `demo/box-code` | `demo/box-config` |
+| 运行代码 | 新增 `plugins/shape-box/**`；只改 `src/main.ts`（`CODE_PLUGINS` 加一项，外加对应的 import） | 新增 `plugins/shape-box/**`；只改 `plugins.config.json`（加一项） |
+| 依赖元数据 | 无 | `package-lock.json`：npm workspaces 为新包加一条本地链接，使包名 `@svgframe/plugin-shape-box` 可解析 |
+| 内核与既有插件 | `git diff C^ C -- src/core src/builtin src/host plugins/command-stats plugins/command-dir` 为空 | 同左 |
+| 单独检出该提交时 | 只有 e2e 的双装配一致性用例失败，因为此时只有代码清单里有 box，`help` 在两种方式下不同；其余全部通过 | 同左（反过来，只有配置清单里有 box） |
+
+两条分支合并回 `main` 后，两份清单又一致了，全部测试和双装配回放都通过。tag `p2-demo-box-code`、`p2-demo-box-config` 分别指向 A、B 两个提交。
+
+**测试**：
+- [BoxPlugin.test.ts](../plugins/shape-box/tests/BoxPlugin.test.ts)：用测试替身代替扩展上下文，不装任何其他插件，连内置图形也不装。覆盖注册内容与 `contributes` 一致、`options.fill`、子部件的创建参数、读回校验。
+- [BoxSession.test.ts](../plugins/shape-box/tests/BoxSession.test.ts)：在缺省装配上跑命令。覆盖完整的 §6.1 版本 B，以及嵌套、id 冲突、必要子部件、`set` 的 undo/redo 与失败回滚、序列化、降级、重复 id。
+- 会话 [doc/transcript/cli-2-box.txt](transcript/cli-2-box.txt)：§6.1 版本 B 加上读回和不变量检查。用两种装配方式分别回放，输出逐字节相同（`npm run transcripts -- assembly`，现在覆盖全部 4 个会话，包括 Phase 1 的两个）。
