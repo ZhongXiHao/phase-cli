@@ -1,6 +1,6 @@
 {
   "base": "final (25183b7)",
-  "head": "HEAD (5fc31f2)",
+  "head": "HEAD (4dda382)",
   "baseTotals": {
     "内核": {
       "files": 87,
@@ -37,12 +37,12 @@
       "maxComplexity": 14
     },
     "装配处": {
-      "files": 2,
-      "physical": 87,
-      "code": 65,
-      "functions": 7,
-      "complexity": 14,
-      "maxComplexity": 7
+      "files": 4,
+      "physical": 321,
+      "code": 265,
+      "functions": 28,
+      "complexity": 81,
+      "maxComplexity": 9
     },
     "插件": {
       "files": 37,
@@ -2206,13 +2206,33 @@
         "responsibility": "装配处：一个 PluginHost，先装内置插件（Phase 1 的 20 条命令与 6 种图形）， 再由组合根（代码装配）或配置加载器（配置装配）追加可选插件，最后建出 Editor 与 Repl。"
       },
       {
+        "path": "src/host/PluginConfig.ts",
+        "category": "装配处",
+        "physical": 60,
+        "code": 48,
+        "functions": 6,
+        "complexity": 17,
+        "maxComplexity": 6,
+        "responsibility": "`plugins.config.json` 中的一项。"
+      },
+      {
+        "path": "src/host/PluginLoader.ts",
+        "category": "装配处",
+        "physical": 148,
+        "code": 130,
+        "functions": 11,
+        "complexity": 41,
+        "maxComplexity": 8,
+        "responsibility": "加载器把插件交给谁：Application / PluginHost 的 install（与代码装配同一条注册与校验路径）。"
+      },
+      {
         "path": "src/main.ts",
         "category": "装配处",
-        "physical": 51,
-        "code": 40,
-        "functions": 3,
-        "complexity": 10,
-        "maxComplexity": 7,
+        "physical": 77,
+        "code": 62,
+        "functions": 7,
+        "complexity": 19,
+        "maxComplexity": 9,
         "responsibility": "—"
       },
       {

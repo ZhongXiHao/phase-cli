@@ -1,16 +1,16 @@
 # 代码度量
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (5fc31f2)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (4dda382)。口径见脚本头部注释。
 
 ## 行数（CLI，按 内核 / 装配处 / 插件）
 
 | 类别 | 文件数 final | 文件数 HEAD | 代码行 final | 代码行 HEAD | 增量 | 物理行 HEAD |
 |---|---:|---:|---:|---:|---:|---:|
 | 内核 | 87 | 88 | 2505 | 2396 | -109 | 2881 |
-| 装配处 | 1 | 2 | 16 | 65 | +49 | 87 |
+| 装配处 | 1 | 4 | 16 | 265 | +249 | 321 |
 | 插件 | 0 | 37 | 0 | 866 | +866 | 1031 |
-| **合计** | 88 | 127 | 2521 | 3327 | +806 | 3999 |
+| **合计** | 88 | 129 | 2521 | 3527 | +1006 | 4233 |
 
 final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。HEAD 中内核 = `src/core`，装配处 = `src/main.ts`、`src/host`，插件 = `src/builtin`、`plugins`。
 
@@ -19,9 +19,9 @@ final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。
 | 类别 | 总和 final | 总和 HEAD | 增量 | 函数数 HEAD | 平均 HEAD | 最大 HEAD |
 |---|---:|---:|---:|---:|---:|---:|
 | 内核 | 560 | 550 | -10 | 338 | 1.63 | 14 |
-| 装配处 | 5 | 14 | +9 | 7 | 2.00 | 7 |
+| 装配处 | 5 | 81 | +76 | 28 | 2.89 | 9 |
 | 插件 | 0 | 187 | +187 | 150 | 1.25 | 5 |
-| **合计** | 565 | 751 | +186 | 495 | 1.52 | 14 |
+| **合计** | 565 | 818 | +253 | 516 | 1.59 | 14 |
 
 ### 圈复杂度变化最大的 15 个文件
 
@@ -29,9 +29,12 @@ final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。
 
 | 文件（HEAD） | 原路径（final） | final | HEAD | 增量 |
 |---|---|---:|---:|---:|
+| `src/host/PluginLoader.ts` | （新增） | 0 | 41 | +41 |
 | `src/core/plugin/PluginHost.ts` | （新增） | 0 | 36 | +36 |
 | `src/core/model/extension/AttributeHandlerRegistry.ts` | （新增） | 0 | 18 | +18 |
+| `src/host/PluginConfig.ts` | （新增） | 0 | 17 | +17 |
 | `src/core/plugin/StagedRegistrations.ts` | （新增） | 0 | 15 | +15 |
+| `src/main.ts` | 同左 | 5 | 19 | +14 |
 | `src/core/model/extension/ShapeRegistry.ts` | （新增） | 0 | 12 | +12 |
 | `plugins/command-dir/src/DirCommand.ts` | （新增） | 0 | 10 | +10 |
 | `src/core/io/SvgParser.ts` | `src/io/SvgParser.ts` | 49 | 59 | +10 |
@@ -41,9 +44,6 @@ final 没有插件化：除 `src/main.ts`（装配处）外全部计为内核。
 | `plugins/command-dir/src/NodeDirectoryReader.ts` | （新增） | 0 | 7 | +7 |
 | `plugins/command-stats/src/StatsCommand.ts` | （新增） | 0 | 7 | +7 |
 | `src/core/cli/TreeRenderer.ts` | `src/cli/TreeRenderer.ts` | 11 | 18 | +7 |
-| `src/core/model/extension/CategoryScope.ts` | （新增） | 0 | 7 | +7 |
-| `src/core/cli/CommandRegistry.ts` | （新增） | 0 | 6 | +6 |
-| `src/core/app/DocumentListenerRegistry.ts` | （新增） | 0 | 5 | +5 |
 
 ## VSCode 扩展（单独统计，不计入 CLI）
 

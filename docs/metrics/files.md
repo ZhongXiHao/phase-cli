@@ -1,7 +1,7 @@
 # 文件清单与职责
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (5fc31f2)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (4dda382)。口径见脚本头部注释。
 
 职责取自每个文件第一个导出声明的文档注释首句。
 
@@ -98,12 +98,14 @@
 | `src/core/plugin/PluginInstallError.ts` | 6 | 1 | 插件安装失败。 |
 | `src/core/plugin/StagedRegistrations.ts` | 58 | 15 | 一个插件在 activate 期间的暂存区，同时是交给插件的 PluginContext。 |
 
-## 装配处（2 个文件）
+## 装配处（4 个文件）
 
 | 文件 | 代码行 | 圈复杂度 | 职责 |
 |---|---:|---:|---|
 | `src/host/Application.ts` | 25 | 4 | 装配处：一个 PluginHost，先装内置插件（Phase 1 的 20 条命令与 6 种图形）， 再由组合根（代码装配）或配置加载器（配置装配）追加可选插件，最后建出 Editor 与 Repl。 |
-| `src/main.ts` | 40 | 10 | — |
+| `src/host/PluginConfig.ts` | 48 | 17 | `plugins.config.json` 中的一项。 |
+| `src/host/PluginLoader.ts` | 130 | 41 | 加载器把插件交给谁：Application / PluginHost 的 install（与代码装配同一条注册与校验路径）。 |
+| `src/main.ts` | 62 | 19 | — |
 
 ## 插件（37 个文件）
 
