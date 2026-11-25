@@ -14,6 +14,9 @@
   },
   "description": "SVG editor (CLI)",
   "private": true,
+  "workspaces": [
+    "plugins/*"
+  ],
   "type": "module",
   "devDependencies": {
     "@types/node": "^26.6.5",
