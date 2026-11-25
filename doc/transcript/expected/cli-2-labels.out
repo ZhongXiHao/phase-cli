@@ -1,0 +1,80 @@
+svg-editor 0.1 — type 'help' for commands
+
+svg> # Phase 2 §5: two tree labels side by side, (box) and modified-star
+svg> init 800 600
+canvas 800x600 created
+svg> create box n1 120 100 160 60 "开始"
+box#n1 created (g#n1 + rect#n1-rect + text#n1-label)
+svg> create line arrow1 280 130 520 130 black
+line#arrow1 created
+svg> group flowchart n1 arrow1
+g#flowchart created with 2 children
+svg> # new nodes are marked at once; the header line stands for the whole document
+svg> tree
+svg (800x600) *
+└── g#flowchart *
+    ├── g#n1 (box) *
+    │   ├── rect#n1-rect   x=120 y=100 w=160 h=60 fill=#4a90d9 *
+    │   └── text#n1-label  (140,135) "开始" *
+    └── line#arrow1        (280,130) -> (520,130) *
+svg> save labels.svg
+saved to labels.svg (5 elements)
+svg> tree
+svg (800x600)
+└── g#flowchart
+    ├── g#n1 (box)
+    │   ├── rect#n1-rect   x=120 y=100 w=160 h=60 fill=#4a90d9
+    │   └── text#n1-label  (140,135) "开始"
+    └── line#arrow1        (280,130) -> (520,130)
+svg> # only the part that changed is marked, not its box or the flowchart
+svg> set n1 fill #f5a623
+box#n1 fill propagated to n1-rect
+svg> tree
+svg (800x600) *
+└── g#flowchart
+    ├── g#n1 (box)
+    │   ├── rect#n1-rect   x=120 y=100 w=160 h=60 fill=#f5a623 *
+    │   └── text#n1-label  (140,135) "开始"
+    └── line#arrow1        (280,130) -> (520,130)
+svg> # back to the saved content: the marks go away
+svg> undo
+box#n1 fill restored: #4a90d9
+svg> tree
+svg (800x600)
+└── g#flowchart
+    ├── g#n1 (box)
+    │   ├── rect#n1-rect   x=120 y=100 w=160 h=60 fill=#4a90d9
+    │   └── text#n1-label  (140,135) "开始"
+    └── line#arrow1        (280,130) -> (520,130)
+svg> redo
+box#n1 fill propagated to n1-rect
+svg> set n1 label "处理数据"
+box#n1 label updated: "处理数据"
+svg> tree
+svg (800x600) *
+└── g#flowchart
+    ├── g#n1 (box)
+    │   ├── rect#n1-rect   x=120 y=100 w=160 h=60 fill=#f5a623 *
+    │   └── text#n1-label  (140,135) "处理数据" *
+    └── line#arrow1        (280,130) -> (520,130)
+svg> # a deletion shows on the header line only
+svg> save labels.svg
+saved to labels.svg (5 elements)
+svg> delete arrow1
+line#arrow1 deleted
+svg> tree
+svg (800x600) *
+└── g#flowchart
+    └── g#n1 (box)
+        ├── rect#n1-rect   x=120 y=100 w=160 h=60 fill=#f5a623
+        └── text#n1-label  (140,135) "处理数据"
+svg> undo
+line#arrow1 restored into g#flowchart
+svg> tree
+svg (800x600)
+└── g#flowchart
+    ├── g#n1 (box)
+    │   ├── rect#n1-rect   x=120 y=100 w=160 h=60 fill=#f5a623
+    │   └── text#n1-label  (140,135) "处理数据"
+    └── line#arrow1        (280,130) -> (520,130)
+svg> 

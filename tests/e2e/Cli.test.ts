@@ -34,7 +34,8 @@ describe('CLI process', () => {
     expect(stderr).toBe('');
     expect(stdout).toContain("svg-editor 0.1 — type 'help' for commands");
     expect(stdout).toContain('svg> init 400 200\ncanvas 400x200 created\n');
-    expect(stdout).toContain('svg (400x200)\n└── rect#r1  x=10 y=20 w=100 h=50 fill=red\n');
+    // 缺省（配置）装配含 modified-star：未保存的新节点与标题行带 `*`
+    expect(stdout).toContain('svg (400x200) *\n└── rect#r1  x=10 y=20 w=100 h=50 fill=red *\n');
     expect(stdout).toContain(`saved to ${svg} (1 elements)\nsvg> undo\nerror: undo not allowed after io command\n`);
     expect(readFileSync(svg, 'utf8')).toBe(
       [

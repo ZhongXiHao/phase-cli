@@ -1,0 +1,24 @@
+# Phase 2 §5: two tree labels side by side, (box) and modified-star
+init 800 600
+create box n1 120 100 160 60 "开始"
+create line arrow1 280 130 520 130 black
+group flowchart n1 arrow1
+# new nodes are marked at once; the header line stands for the whole document
+tree
+save labels.svg
+tree
+# only the part that changed is marked, not its box or the flowchart
+set n1 fill #f5a623
+tree
+# back to the saved content: the marks go away
+undo
+tree
+redo
+set n1 label "处理数据"
+tree
+# a deletion shows on the header line only
+save labels.svg
+delete arrow1
+tree
+undo
+tree
