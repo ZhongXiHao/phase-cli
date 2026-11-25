@@ -123,7 +123,7 @@ VSCODE_EXE="<VSCode 安装目录>/Code.exe" npm test
 
 ## 第二部分：CLI 插件式重构
 
-> 进度：节点「框架可扩展」。`stats` / `dir`、`box`、两个树标签、配置加载器在后续节点补充。
+> 进度：节点「命令插件完成」。`box`、两个树标签、配置加载器在后续节点补充。
 
 ### B.0 目录与三类代码
 
@@ -139,7 +139,9 @@ src/
 ├── builtin/     内置插件：shapes/（rect circle ellipse line text g）、commands/（Phase 1 的 20 条命令）
 ├── host/        装配处：Application（PluginHost + 内置插件 + Editor/Repl）
 └── main.ts      组合根（方式 A 的插件清单在这里）
-plugins/         可选插件包（后续节点）
+plugins/         可选插件包，每个包有自己的 package.json（含 contributes）、src/、tests/
+├── command-stats/   stats 命令
+└── command-dir/     dir 命令与目录访问适配器
 ```
 
 依赖规则由 `npm run deps`（dependency-cruiser）检查：内核不得依赖 `src/builtin`、`src/host`、`plugins`；插件只能导入 `src/core/index.ts`，彼此之间互不依赖；内核内部仍按 model ← edits / io ← app ← cli ← plugin 单向分层。
@@ -154,7 +156,7 @@ plugins/         可选插件包（后续节点）
 | 职责 | 一种图形类型：`create` 的参数解析与构造（`create`）、读回（`fromElement`）、读回后的不变量校验（`checkReadback`） | 一条命令：命令名、用法、help 文案、执行（`run`） | 结构树每行行尾的一个标签（`decorate`） | 某些属性在某类图形上的领域语义（`apply`），带作用范围 `scope` |
 | 注册表 | `ShapeRegistry` | `CommandRegistry` | `TreeDecoratorRegistry` | `AttributeHandlerRegistry` |
 | 内核调用处 | `ShapeRegistry.create()` ← `CreateShapeEdit.execute()`；`ShapeRegistry.readerFor()`、`provider.fromElement()`、`provider.checkReadback()` ← `SvgParser.build()` | `CommandRegistry.dispatch()` ← `Interpreter.run()` | `TreeRenderer.labelsFor()` ← `renderDocument()` / `renderSubtree()` / `walk()` | `AttributeHandlerRegistry.resolve()` 与 `handler.apply()` ← `SetAttributeEdit.execute()` |
-| 已有实现 | `ShapeSpec`（便捷实现）× 6：`BuiltinShapesPlugin` 中的 rect circle ellipse line text g | `ArgCountCommand`（便捷基类）× 20：`BuiltinCommandsPlugin` | （后续：`modified-star`、`(box)`） | （后续：box 的 `fill` / `label`） |
+| 已有实现 | `ShapeSpec`（便捷实现）× 6：`BuiltinShapesPlugin` 中的 rect circle ellipse line text g | `ArgCountCommand`（便捷基类）× 20：`BuiltinCommandsPlugin`；可选：`StatsCommand`（`plugins/command-stats`）、`DirCommand`（`plugins/command-dir`） | （后续：`modified-star`、`(box)`） | （后续：box 的 `fill` / `label`） |
 | 不装可选扩展时 | 只有六种图形；`create box` 报 `unknown shape type: box (is the plugin loaded?)`；读到 `data-kind="box"` 降级为普通 `g` 并警告 | 只有 Phase 1 的 20 条命令；`stats` / `dir` 报 unknown command | 没有标签，`tree` 输出与 Phase 1 逐字节相同 | `set` 完全按 Phase 1 白名单规则 |
 | 违反契约时 | 类型名重复：安装时 `duplicate registration: shapes/<type>`；`create` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，文档不变；新子树内任一 id 冲突 → `id already exists`，整条命令不留痕迹；`checkReadback` 不通过 → 降级为普通元素并 `warning:` | 命令名重复：`duplicate registration: commands/<name>`；`run` 抛领域错误 → `error: <message>`，其他异常 → `error: internal: …`，会话继续 | 名字重复：`duplicate registration: decorators/<name>`；`decorate` 抛异常 → 本次 `tree` 输出 `error: internal: …`，文档不变 | 名字重复：`duplicate registration: attributes/<name>`；与已注册处理器同属性、同特异性、范围重叠 → 安装时 `attribute handler conflict: …`；`apply` 抛错或越出目标子树 → 恢复快照、报错、不入 undo 栈、不转入白名单规则 |
 
@@ -188,3 +190,33 @@ plugins/         可选插件包（后续节点）
 
 - Phase 1 的 228 条测试全部保留并通过（只改了 import 路径与构造方式：`tests/support/TestKernel.ts` 用内置插件装配）。
 - 会话回放：`npm run transcripts -- final` 在 tag `final` 的工作树与当前版本（`--builtin-only`）上分别回放 [doc/transcript/cli-1.txt](transcript/cli-1.txt)（§6 会话 + help + 几条错误路径）与 [cli-1-flowchart.txt](transcript/cli-1-flowchart.txt)（§6.1 版本 A），两次输出逐字节相同。预期输出存于 [doc/transcript/expected/](transcript/expected/)。
+
+### B.4 命令插件：`stats` 与 `dir`
+
+两条命令各在一个独立的插件包里，只经 `src/core/index.ts` 使用内核，与内置命令表（`src/builtin/commands`）互不依赖。组合根 [src/main.ts](../src/main.ts) 的 `CODE_PLUGINS` 列出了二者（方式 A）；`--builtin-only` 不装它们，此时两条命令报 `error: unknown command: <name> (type 'help' for commands)`。装上后它们按注册顺序排在 `help` 末尾。
+
+| 包 | 插件类（默认导出） | 注册 | 测试 |
+|---|---|---|---|
+| [plugins/command-stats](../plugins/command-stats/) | `StatsPlugin` | 命令 `stats` | [StatsCommand.test.ts](../plugins/command-stats/tests/StatsCommand.test.ts) |
+| [plugins/command-dir](../plugins/command-dir/) | `DirPlugin` | 命令 `dir` | [DirCommand.test.ts](../plugins/command-dir/tests/DirCommand.test.ts)（测试替身）、[NodeDirectoryReader.test.ts](../plugins/command-dir/tests/NodeDirectoryReader.test.ts)（真实临时目录） |
+
+**`stats`**：从画布子节点起深度优先遍历，按 `ShapeView.isContainer` 区分容器和叶子，不按类型名判断，所以 `box` 接入后无需修改就会计入 containers，内部叶子照常计数（已用测试替身 `fbox` 验证）。命令只读 `documentView()`，不经过 Editor 的编辑方法，因此不进入 undo 栈。没有文档时与 `tree` 一样报 `no document`。
+
+**`dir`**：目录访问用适配器模式。
+
+| 适配器模式角色 | 本实现 | 职责 |
+|---|---|---|
+| Target（客户需要的接口） | [`DirectoryReader`](../plugins/command-dir/src/DirectoryReader.ts) | `list(path): DirectoryEntry[]`，返回直接子项（不含 `.`、`..`），失败抛 `DirectoryReadError` |
+| Client | [`DirCommand`](../plugins/command-dir/src/DirCommand.ts) | 只认识 `DirectoryReader`：分组、排序、格式化、空目录提示 |
+| Adapter | [`NodeDirectoryReader`](../plugins/command-dir/src/NodeDirectoryReader.ts) | 把 Adaptee 的接口和数据转成 Target：`Dirent` → `DirectoryEntry`；`ENOENT` / `EACCES` / `ENOTDIR` 等系统错误 → `DirectoryReadError`（`error: cannot read directory: <path>`） |
+| Adaptee | Node 的 `fs.readdirSync(path, { withFileTypes: true })` | 真实文件系统 |
+| 测试替身 | [`FakeDirectoryReader`](../plugins/command-dir/tests/support/FakeDirectoryReader.ts) | 内存目录表，实现同一 Target 接口 |
+
+`DirPlugin` 的构造参数（reader、工作目录）缺省为 `NodeDirectoryReader` 与 `process.cwd()`。代码装配和配置装配都用无参构造，因此得到同一个命令实现和同一个目录访问接口；只有测试会传入替身或临时目录。
+
+约定：
+- 工作目录取 `process.cwd()`，即启动 CLI 的目录。`read` / `save` 不改变它，`dir` 也不读当前 SVG 所在的目录（有测试）。
+- 排序：先目录（`[DIR]`），后文件（`[FILE]`），然后是符号链接（`[LINK]`），最后是其他特殊项（`[OTHER]`，如 FIFO、设备文件）。组内按名称的 UTF-16 码元升序排列，与区域设置和 `readdir` 返回的顺序无关。
+- 符号链接（Windows 上包括 junction）一律显示为 `[LINK]`，不跟随其目标，也不判断目标是目录还是文件。
+- 标记统一补齐到 6 个字符再加一个空格，所以 `[DIR]` 后有两个空格，`[FILE]` 和 `[LINK]` 后有一个。
+- `dir` 不接触 `CommandContext.editor`：没有文档时可用；成功或失败都不改变文档、dirty 状态和 undo/redo 历史，也不会解除 `save` 之后的撤销限制（均有测试）。
