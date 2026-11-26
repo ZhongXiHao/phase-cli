@@ -1,0 +1,53 @@
+@startuml
+' 由 scripts/dependency-graph.mjs 从 final (25183b7) 生成，请勿手改（注释不出现在图上，换提交号不影响渲染结果）
+title Phase 1 模块依赖（final）
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "内核" #dbe8f7 {
+  [app] as app
+  [cli] as cli
+  [cli/handlers] as cli_handlers
+  [commands] as commands
+  [io] as io
+  [model] as model
+  [model/errors] as model_errors
+  [model/shape] as model_shape
+}
+
+package "装配处" #fbe7cf {
+  [main] as main
+}
+
+package "第三方" #eeeeee {
+  [@xmldom/xmldom] as _xmldom_xmldom
+}
+
+app --> commands : 11
+app --> io : 3
+app --> model : 3
+app --> model_errors : 3
+app --> model_shape : 2
+cli --> app : 4
+cli --> cli_handlers : 20
+cli --> model : 2
+cli --> model_errors : 4
+cli --> model_shape : 2
+cli_handlers --> app : 18
+cli_handlers --> cli : 22
+cli_handlers --> model : 4
+commands --> model : 11
+commands --> model_errors : 8
+commands --> model_shape : 14
+io --> _xmldom_xmldom : 1
+io --> model : 4
+io --> model_errors : 4
+io --> model_shape : 3
+main --> app : 1
+main --> cli : 1
+main --> io : 1
+model --> model_errors : 6
+model --> model_shape : 3
+model_shape --> model : 7
+model_shape --> model_errors : 11
+@enduml

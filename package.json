@@ -10,6 +10,7 @@
     "check": "npm run typecheck && npm run deps && npm test",
     "coverage": "vitest run --coverage --coverage.include=src/**/*.ts --coverage.exclude=src/main.ts",
     "metrics": "node scripts/metrics.mjs",
+    "graph": "node scripts/dependency-graph.mjs",
     "transcripts": "node scripts/transcripts.mjs"
   },
   "description": "SVG editor (CLI)",

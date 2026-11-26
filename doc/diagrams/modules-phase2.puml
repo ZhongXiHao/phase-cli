@@ -1,0 +1,94 @@
+@startuml
+' 由 scripts/dependency-graph.mjs 从 HEAD (4da32f5) 生成，请勿手改（注释不出现在图上，换提交号不影响渲染结果）
+title Phase 2 模块依赖（p2）
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "内核" #dbe8f7 {
+  [core/app] as core_app
+  [core/cli] as core_cli
+  [core/edits] as core_edits
+  [core/index] as core_index
+  [core/io] as core_io
+  [core/model] as core_model
+  [core/model/errors] as core_model_errors
+  [core/model/extension] as core_model_extension
+  [core/model/shape] as core_model_shape
+  [core/plugin] as core_plugin
+}
+
+package "插件" #dff2dc {
+  [builtin/commands] as builtin_commands
+  [builtin/shapes] as builtin_shapes
+  [plugins/command-dir] as plugins_command_dir
+  [plugins/command-stats] as plugins_command_stats
+  [plugins/shape-box] as plugins_shape_box
+  [plugins/tree-star] as plugins_tree_star
+}
+
+package "装配处" #fbe7cf {
+  [host] as host
+  [main] as main
+}
+
+package "第三方" #eeeeee {
+  [@xmldom/xmldom] as _xmldom_xmldom
+}
+
+builtin_commands --> core_index : 21
+builtin_shapes --> core_index : 6
+core_app --> core_edits : 11
+core_app --> core_io : 3
+core_app --> core_model : 5
+core_app --> core_model_errors : 3
+core_app --> core_model_extension : 2
+core_app --> core_model_shape : 1
+core_cli --> core_app : 3
+core_cli --> core_model : 2
+core_cli --> core_model_errors : 4
+core_cli --> core_model_shape : 3
+core_edits --> core_model : 11
+core_edits --> core_model_errors : 8
+core_edits --> core_model_extension : 4
+core_edits --> core_model_shape : 13
+core_index --> core_app : 2
+core_index --> core_cli : 7
+core_index --> core_model : 2
+core_index --> core_model_errors : 4
+core_index --> core_model_extension : 10
+core_index --> core_model_shape : 5
+core_index --> core_plugin : 3
+core_io --> _xmldom_xmldom : 1
+core_io --> core_model : 4
+core_io --> core_model_errors : 4
+core_io --> core_model_extension : 2
+core_io --> core_model_shape : 2
+core_model --> core_model_errors : 6
+core_model --> core_model_shape : 3
+core_model_extension --> core_model : 1
+core_model_extension --> core_model_errors : 3
+core_model_extension --> core_model_shape : 10
+core_model_shape --> core_model : 1
+core_model_shape --> core_model_errors : 4
+core_plugin --> core_app : 4
+core_plugin --> core_cli : 7
+core_plugin --> core_model_extension : 7
+core_plugin --> core_model_shape : 2
+host --> builtin_commands : 1
+host --> builtin_shapes : 1
+host --> core_app : 1
+host --> core_cli : 2
+host --> core_io : 1
+host --> core_plugin : 6
+main --> core_io : 1
+main --> core_plugin : 2
+main --> host : 2
+main --> plugins_command_dir : 1
+main --> plugins_command_stats : 1
+main --> plugins_shape_box : 1
+main --> plugins_tree_star : 1
+plugins_command_dir --> core_index : 3
+plugins_command_stats --> core_index : 2
+plugins_shape_box --> core_index : 6
+plugins_tree_star --> core_index : 2
+@enduml
