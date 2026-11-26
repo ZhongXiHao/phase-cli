@@ -482,7 +482,7 @@ model_shape --> model_errors : 11
 
 ```plantuml
 @startuml
-' 由 scripts/dependency-graph.mjs 从 HEAD (4da32f5) 生成，请勿手改（注释不出现在图上，换提交号不影响渲染结果）
+' 由 scripts/dependency-graph.mjs 从 HEAD (c953bf1) 生成，请勿手改（注释不出现在图上，换提交号不影响渲染结果）
 title Phase 2 模块依赖（p2）
 skinparam componentStyle rectangle
 skinparam shadowing false

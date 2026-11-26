@@ -1,7 +1,7 @@
 # 代码度量
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (b47af57)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (c953bf1)。口径见脚本头部注释。
 
 ## 行数（CLI，按 内核 / 装配处 / 插件）
 

@@ -1,7 +1,7 @@
 # 文件清单与职责
 
 > 由 `node scripts/metrics.mjs --base final --head HEAD` 生成，请勿手改。
-> base = final (25183b7)，head = HEAD (b47af57)。口径见脚本头部注释。
+> base = final (25183b7)，head = HEAD (c953bf1)。口径见脚本头部注释。
 
 职责取自每个文件第一个导出声明的文档注释首句。
 
