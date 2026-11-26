@@ -1,219 +1,616 @@
-# SVG Editor（CLI）— Lab1 Phase 1
+# SVG Editor — Lab1 Phase 2
 
-> 状态：功能完成（修订记录至 v0.11）。
+## 第一部分：VSCode 插件实践
 
-```bash
-npm install
-npm run cli                          # 交互式；exit 或 Ctrl+D 退出
-npm run cli -- examples/markers.txt  # 回放脚本（# 开头为注释）；管道输入亦可
-npm run check                        # 类型检查 + 依赖规则检查 + 全部测试
-```
+扩展位于 [`vscode-svg/svg-helper/`](../vscode-svg/svg-helper/)，与 CLI 源码分开存放，有自己的 `package.json`、构建和测试。根目录的 `vitest.config.ts` 排除了这个目录，CLI 的 `npm test` 不会运行扩展的测试。
 
-## 1. 架构方案
+### 实现效果截图
 
-### 1.1 模块划分
+![SVG 文件标记与大纲定位](assets/svg-outline.png)
 
-TypeScript（strict）+ Node 22 + vitest；XML 解析 `@xmldom/xmldom`；依赖规则检查 `dependency-cruiser`。
+*图 1：Explorer 中 `broken.svg`、`demo.svg` 右侧显示 `[]`；目录 `assets.svg`、文件 `notes.txt` 和 `README.md` 没有标记，文件名不变。左下方大纲展示 `demo.svg` 的嵌套层级；无 id 的元素显示为 `text`、`circle`。选中大纲节点 `g#arrows` 后，编辑器定位到第 5–8 行对应的源码。*
+
+![不完整 XML 时大纲为空](assets/broken-svg.png)
+
+*图 2：`broken.svg` 第 3 行 `<rect` 没有闭合，大纲显示"在文档中找不到符号"；扩展没有报错，状态栏也没有异常。补上 `/>` 后大纲恢复。*
+
+### A.3.1 VSCode 与插件的职责，以及注册与调用的过程
+
+| | VSCode（宿主 / 框架） | 插件 |
+|---|---|---|
+| 生命周期 | 读取 `package.json` 清单，在 `activationEvents` 发生时加载插件并调用 `activate`；停用时释放 `subscriptions` 中的对象 | 在 `activate` 中注册能力，把返回的 `Disposable` 交给 `context.subscriptions` |
+| 文件标记 | 渲染 Explorer；对每个可见条目（文件和目录）询问所有已注册的 `FileDecorationProvider`；合并结果后显示（图 1 中 git 的 `U` 与本插件的 `[]` 合并显示为 `U, []`） | `SvgBadgeProvider.provideFileDecoration(uri)`：判断是否为 `.svg` **文件**，是则返回 `FileDecoration('[]')`，否则返回 `undefined` |
+| 大纲 | 维护文本文档；打开或编辑后调用匹配选择器的 `DocumentSymbolProvider`；渲染大纲、处理点击跳转、跟随光标、刷新 | `SvgOutlineProvider.provideDocumentSymbols(document)`：把源码解析成 `DocumentSymbol` 树；不完整时返回 `[]` |
+| 插件不做的事 | — | 不监听编辑事件、不操作界面、不改文件名，也不读写文件内容 |
+
+调用过程（代码见 [`extension.ts`](../vscode-svg/svg-helper/src/extension.ts)）：
+
+![插件激活、注册与回调的时序图](assets/vscode-activation-sequence.svg)
+
+*图 3：实线箭头是调用，虚线箭头是返回值；黄色便签是 VSCode 或插件内部的处理。阶段 ① 是插件调用 VSCode 的注册 API；从阶段 ② 开始，所有调用都由 VSCode 发起。*
+
+这是典型的控制反转：插件把实现了约定接口的对象交给框架，何时调用、调用几次、结果如何呈现都由框架决定。插件依赖的是 VSCode 公开的接口（`vscode.d.ts`），不依赖 VSCode 的内部实现。
+
+### A.3.2 文件装饰与 Decorator、Adapter 模式
+
+#### 涉及的接口、对象与调用关系
+
+![插件的接口、对象与调用关系](assets/vscode-extension-classes.svg)
+
+*图 4：上半部分是 VSCode 提供的接口与数据类型，下半部分是插件的类。两个 provider 各自实现一个 VSCode 接口；`SvgOutlineProvider` 通过组合持有不依赖 vscode 的 `SvgOutlineParser`。紫色标注是下文 Adapter 模式中的角色。*
+
+#### 与经典 Decorator 的对应和差异
+
+经典 Decorator 的结构是：`Decorator` 与被装饰的 `Component` 实现同一接口，装饰器持有被装饰对象，并转发调用，在转发前后附加职责；多个装饰器可以层层嵌套。
+
+| 角色 | 经典 Decorator | VSCode 文件装饰 |
+|---|---|---|
+| Component | 被装饰对象的接口 | Explorer 中的一个条目（资源标签）。插件看不到它的类型，只拿到 `Uri` |
+| ConcreteComponent | 被装饰的对象 | 某个文件条目，例如 `demo.svg` |
+| Decorator | 实现 Component 接口、持有并包装它 | `SvgBadgeProvider` 不实现条目的接口，不持有条目，也不转发任何调用；它只根据 `Uri` 返回一个值对象 `FileDecoration` |
+| 叠加方式 | 对象嵌套：`new A(new B(component))`，顺序由组装者决定 | 由 VSCode 的装饰服务收集所有 provider 的结果并合并（图 1 中的 `U, []`）；顺序和冲突处理由框架决定，插件之间互不感知 |
+
+**一致之处在于意图**：不修改原对象（文件名、文件内容都没变），在外部为它附加信息，并且可以叠加多个；去掉插件后原对象不受影响。
+
+**差异在于结构**：
+1. 没有共同接口，也没有包装链。"被装饰对象"与"装饰"之间的组合不是插件做的，而是由框架在渲染时完成。
+2. 装饰器提供的是数据（`badge`、`tooltip`、`color`），不是行为：插件只能附加信息，不能改变条目本身的行为。经典 Decorator 可以在转发前后改写行为，甚至拦截调用。
+3. 刷新由 `onDidChangeFileDecorations` 事件驱动，这一点更接近 Observer。本插件的标记只取决于文件名和类型，所以没有实现这个事件。
+
+#### 与 Adapter 模式的对应
+
+| Adapter 角色 | 文件标记 | 大纲 |
+|---|---|---|
+| Client | VSCode 的 Explorer | VSCode 的大纲视图 |
+| Target（客户期望的接口） | `vscode.FileDecorationProvider` | `vscode.DocumentSymbolProvider` |
+| Adaptee（已有的、接口不兼容的功能） | 是不是 SVG 文件的判断，加上 `vscode.FileSystem.stat` | [`SvgOutlineParser`](../vscode-svg/svg-helper/src/outline/SvgOutlineParser.ts)：输入字符串，输出 `OutlineResult` / `OutlineNode`，使用 UTF-16 偏移，不认识 vscode |
+| Adapter | `SvgBadgeProvider` | [`SvgOutlineProvider`](../vscode-svg/svg-helper/src/SvgOutlineProvider.ts)（对象适配器：通过组合持有 parser，构造时注入） |
+
+`SvgOutlineProvider` 做的都是"接口转换"：
+
+- `TextDocument` → `getText()` 得到字符串；
+- 字符偏移 → `document.positionAt()` 得到 `Position` / `Range`；
+- `OutlineNode` → `DocumentSymbol`，`label` 对应 `name`，标签名对应 `SymbolKind`；
+- `{ ok: false }` → `[]`。
+
+它自己不做 XML 解析。
+
+**与经典 Adapter 的差异**：经典场景里，Adaptee 是事先存在、无法修改的类。这里的 `SvgOutlineParser` 是有意写成不依赖 vscode 的，好让核心逻辑可以在纯 Node 中单测（25 条单元测试不需要启动 VSCode），也能被别的宿主复用。因此适配器在这里是一种刻意的分层（端口与适配器），而不是事后的补救。文件标记一侧要转换的东西很少，`SvgBadgeProvider` 更像是对 Target 接口的直接实现，适配器的意味较弱。第二部分 `dir` 命令通过目录访问接口使用文件系统，也是同一思路：命令依赖自己定义的接口，由适配器对接 Node 的 `fs`。
+
+### A.3.3 Phase 1 解析、模型、遍历代码的复用评估
+
+结论：Phase 1 的解析与模型不能直接复用于大纲；遍历方式和命名约定可以借鉴；文件系统抽象这次用不上。 根本原因是两者的目标不同：Phase 1 的 `SvgParser` 和 `Document` 服务于**编辑模型**，读入后要规范化成可编辑的图形对象；大纲服务于**源码视图**，要如实反映源码，并且保留位置。
+
+| Phase 1 模块 | 能否复用 | 理由 |
+|---|---|---|
+| [`SvgParser`](../src/core/io/SvgParser.ts) | 否 | ① 产出的 `Document` / `Shape` 不保留源码位置，大纲没法定位；② 不认识的元素（`defs`、`path`、`style` 等）在 `build()` 里整棵子树跳过，大纲会缺节点；③ 缺 id 的元素会被 `freshId()` 自动补 id（如 `text1`），大纲会显示源码里根本不存在的 `text#text1`，而题目要求这种情况只显示 `text`；④ XML 不合法时 `parseXml()` 抛出 `InvalidSvgError`。这一点虽然与大纲"不完整就清空"的策略相容，但它还会检查重复 id、只接受六种图形，对大纲来说过严 |
+| `@xmldom/xmldom`（Phase 1 的依赖） | 部分 | 开启 locator 后，元素能带上 `lineNumber` / `columnNumber`，但只有开始位置，没有结束位置，大纲的 `range` 需要另外计算；它的错误恢复行为也不容易精确控制。所以 A.2 改为自写约 200 行的扫描器 |
+| [`Document`](../src/core/model/Document.ts)、`Shape` 层次、`ShapeFactory` | 否 | 只覆盖六种图形；`Shape` 不记录源码区间；构造时就校验几何参数，半截内容建不出对象 |
+| [`ShapeView.label()`](../src/core/model/shape/ShapeView.ts) 的命名约定 | 借鉴 | Phase 1 就用 `rect#r1` 表示有 id 的节点，`OutlineNode.label` 沿用了"`标签名#id`"的格式。但 Phase 1 每个图形都有 id，没有"无 id 只显示标签名"这个分支 |
+| [`TreeRenderer.walk()`](../src/core/cli/TreeRenderer.ts) 的深度优先递归 | 借鉴 | 遍历方式相同（按子节点顺序递归）。`SvgOutlineProvider.toSymbol()` 也是同样的递归，只是输出由"带前缀的文本行"换成了 `DocumentSymbol.children` |
+| `FileSystem` / `NodeFileSystem` | 不需要 | 文本由 VSCode 的 `TextDocument` 提供，判断文件类型用的是 VSCode 自己的 `workspace.fs` |
+
+### A.4 测试与验证证据
+
+`npm test`（扩展宿主）共 **31 条，全部通过**；其中 25 条单元测试也可以用 `npm run test:unit` 在纯 Node 中运行。
+
+| 文件 | 条数 | 覆盖 |
+|---|---|---|
+| [`test/unit/SvgOutlineParser.test.ts`](../vscode-svg/svg-helper/src/test/unit/SvgOutlineParser.test.ts) | 25 | **嵌套分组**（三层 `g`）；**无 id 元素**、`id=""`；跳过 XML 声明 / 注释 / DOCTYPE / CDATA；命名空间前缀；元素区间和标签名区间；多字节字符的偏移；**编辑更新**（同一文档编辑前后分别解析、从不完整恢复）；**不完整 XML** 16 种（标签 / 属性 / 引号未闭合、结束标签不匹配或多余、孤立的 `<`、注释 / CDATA 未闭合、多个根……）都返回失败、不抛异常；把一个合法文档**逐字符截断**，每个前缀都不抛异常 |
+| [`test/integration/outline.test.ts`](../vscode-svg/svg-helper/src/test/integration/outline.test.ts) | 3 | 通过 `vscode.executeDocumentSymbolProvider` 让 VSCode 真实调用本插件：层级与标签；`rect#start` 的 `selectionRange` 在第 3 行；用 `WorkspaceEdit` 编辑后大纲更新 → 改坏后为 `[]` → 修复后恢复 |
+| [`test/integration/badge.test.ts`](../vscode-svg/svg-helper/src/test/integration/badge.test.ts) | 3 | `.svg` / `.SVG` 文件有 `[]`；`.txt` 文件、名为 `svg` 的文件、名为 `icons.svg` 的目录、不存在的路径都没有标记；调用前后文件名和内容不变 |
+
+图 1、图 2 是在扩展开发宿主中手工操作的截图，对应"标记正确且文件不变"、"大纲层级与定位"和"异常输入不崩溃"三项。
+
+### A.5 与 AI 协作的检查与修正
+
+| 事项 | 发现者 | 处理 |
+|---|---|---|
+| 扩展脚手架生成在 `vscode-svg/svg-helper/` 后，根目录的 vitest 会扫描到模板里的 mocha 测试（`import 'vscode'`），导致 CLI 的 `npm test` 失败 | Agent 用 `vitest list` 检查时发现 | 根目录新增 `vitest.config.ts`，排除 `vscode-svg/**`；`.gitignore` 增加扩展的 `out/` 与 `.vscode-test/` |
+| 在扩展开发宿主中打开 `demo.svg` 后，大纲提示"活动编辑器无法提供大纲信息" | 用户手工验证时发现 | Agent 根据提示文字判断编辑器是图片预览而不是文本编辑器（集成测试已证明 provider 对文本文档正常）；在 `examples/.vscode/settings.json` 中把 `*.svg` 关联到文本编辑器，用户确认大纲出现 |
+| Agent 最初给出的示例代码只按扩展名判断 | 用户指出 名为 `xxx.svg` 的目录也会命中 | 实现时改为用 `stat` 确认是文件（`FileType` 是位标志，指向文件的符号链接同样标记），并在示例和测试中加入 `assets.svg/` 目录 |
+| 属性值引号未闭合时（`<rect id="a/>` 后面还有别的标签），简单地"找下一个引号"会把后续标签吞进属性值，大纲会无声地少掉节点 | Agent 设计解析器时 | 属性值中出现 `<` 即判定为引号未闭合（XML 不允许属性值含 `<`），并加入对应的单元测试 |
+
+## 第二部分：CLI 插件式重构
+
+> 各节点的提交、指标解读与过程中发现的问题见 [迭代报告](iteration-report.md)。
+
+### B.0 目录与三类代码
 
 ```text
 src/
-├── model/       领域模型
-│   ├── shape/     图形层次（Composite）、工厂、状态快照、只读视图
-│   ├── errors/    领域错误（message 即规范里 `error:` 之后的文本）
-│   └── （根）     Document、DocumentView、NumberCodec
-├── commands/    可撤销的编辑命令（Command 模式）+ 撤销/重做历史
-├── io/          SVG 序列化 / 解析、文件系统抽象
-├── app/         应用层门面 Editor：会话状态 + 用例入口
-├── cli/         REPL、分词、命令分发、输出渲染
-└── main.ts      组合根
-tests/  examples/  doc/README.md
+├── core/        内核：只依赖自己；对插件公开的 API 只有 src/core/index.ts
+│   ├── model/     领域模型；model/extension/ 是 ShapeProvider、AttributeHandler 两个扩展点及其注册表
+│   ├── edits/     可撤销的编辑（EditCommand + History；Phase 1 的 commands/ 改名而来）
+│   ├── io/        SVG 序列化 / 读回（读回经 ShapeRegistry 选 provider）
+│   ├── app/       Editor 门面、DocumentListener
+│   ├── cli/       Command、TreeDecorator 两个扩展点及其注册表；Interpreter、Repl、TreeRenderer
+│   └── plugin/    Plugin、PluginContext、PluginHost（唯一的注册与校验路径）
+├── builtin/     内置插件：shapes/（rect circle ellipse line text g）、commands/（Phase 1 的 20 条命令）
+├── host/        装配处：Application（PluginHost + 内置插件 + Editor/Repl）、PluginLoader 与 PluginConfig（方式 B）
+└── main.ts      组合根：方式 A 的插件清单 CODE_PLUGINS，以及选择装配方式的启动参数
+plugins.config.json  方式 B 的插件清单
+plugins/         可选插件包，每个包有自己的 package.json（含 contributes）、src/、tests/
+├── command-stats/   stats 命令
+├── command-dir/     dir 命令与目录访问适配器
+├── shape-box/       box 图形、box 的 fill / label 处理器、(box) 标签
+└── tree-star/       modified-star 标签
 ```
 
-| 模块 | 职责 | 主要类（文件名 = 类名） |
-|---|---|---|
-| model | 表达"文档里有什么"；不认识 SVG 文本与命令行，不输出文字 | `Shape` `Rect` `Circle` `Ellipse` `Line` `Text` `Group` `RootGroup` `ShapeFactory` `ShapeSpec` `ShapeState` `ShapeView`；`Document` `NumberCodec`；`errors/*` |
-| commands | 表达"一次可撤销的编辑" | `Command`、九个命令类、`History` |
-| io | Document ⇄ SVG 文本；文件读写经接口隔离 | `SvgSerializer` `SvgParser` `FileSystem` `NodeFileSystem` |
-| app | 表达"一个编辑会话"：当前文档、历史、io 后禁止 undo；不打印 | `Editor` |
-| cli | 文本交互：分词、分发、渲染、`error:` 前缀 | `Repl` `Interpreter` `Tokenizer` `CommandTable` `CliHandler` 及每条命令一个 handler、`TreeRenderer` `ShowRenderer` |
+依赖规则由 `npm run deps`（dependency-cruiser）检查：内核不得依赖 `src/builtin`、`src/host`、`plugins`；插件只能导入 `src/core/index.ts`，彼此之间互不依赖；内核内部仍按 model ← edits / io ← app ← cli ← plugin 单向分层。
 
-![79248076941](assets/1792480769410.png)
+**内核不按名字枚举**：Phase 1 的两处名字分派（`CommandTable.standard()` 里的命令清单、`ShapeFactory.withBuiltIns()` 里的图形清单）都已删除。`CommandRegistry` 与 `ShapeRegistry` 新建时为空，内容全部由插件经 `PluginHost.install` 注册，内置的 20 条命令与 6 种图形也不例外（`BuiltinCommandsPlugin`、`BuiltinShapesPlugin`）。
 
-![79248087389](assets/1792480873892.png)
+### B.1 扩展点清单
 
-### 1.2 设计模式的选择与落地
+四个扩展点都是内核里的接口，各有一个注册表。注册表一开始为空，内容全部由插件经 `PluginHost.install` 注册。
 
-| 模式 | 作用 | 落地 |
-|---|---|---|
-| Command | 可撤销 / 重做；一条命令 = 一个 undo 单元 | `Command{execute, undo}` 各返回一行摘要；`History` 成功后入栈并清 redo 栈，失败不入栈；`group` 整体是一个 `GroupCommand` |
-| Composite | 容器与叶子统一操作 | `Shape` 声明子节点管理方法（透明式），`Group` 递归转发 move / scale / set，调用方没有 `if (isGroup)`。不用安全式：它要求 `Shape` 引用 `Group`，两者互相 import 成环 |
-| Memento | undo 精确还原 | `captureState` / `restoreState`；不用反向运算（`scale 0.3` 再 `scale 1/0.3` 会有浮点误差） |
-| Factory | 类型名 → 图形；CLI 与 SVG 读入共用 | `ShapeFactory` 持有"类型名 → `ShapeSpec`"注册表；位置参数与 XML 属性都归一成"属性名 → 值" |
-| Facade | 隔离界面与内核 | `Editor` 是 cli 唯一入口 |
-| Template Method | 去重参数个数校验 | `CliHandler.run()` 校验后调子类 `execute()` |
-
-**放弃 Visitor**：它要在接口里列出所有具体图形，下阶段加 `box` 时每个 Visitor 都要改。序列化与 tree 改用 `kind` + `attributes()` + `describe()` + `children()`，不认识任何具体图形类。
-
-### 1.3 依赖方向规则
-
-依赖只能向下，禁止环。
-
-| 模块 | 可依赖 | 不可依赖 | 理由 |
+| 扩展点 | 一个实现代表什么 | 注册表 | 已有实现 |
 |---|---|---|---|
-| model | （仅标准库） | 其余模块、第三方库 | 领域核心可独立理解与测试 |
-| commands | model | io app cli | 命令只改文档，不碰文件与界面 |
-| io | model、`@xmldom` | commands app cli | 格式变化不波及编辑逻辑 |
-| app | model commands io | cli | 换 GUI / agent 时门面可复用 |
-| cli | app；model 的只读白名单 | commands io | 只和门面对话 |
-| main | 全部 | — | 组合根 |
+| [`ShapeProvider`](../src/core/model/extension/ShapeProvider.ts) | 一种图形类型 | `ShapeRegistry` | 内置 6 种（`ShapeSpec`）；`box`（`BoxProvider`） |
+| [`Command`](../src/core/cli/Command.ts) | 一条命令 | `CommandRegistry` | 内置 20 条（`ArgCountCommand` 子类）；`stats`、`dir` |
+| [`TreeDecorator`](../src/core/cli/TreeDecorator.ts) | 结构树行尾的一个标签 | `TreeDecoratorRegistry` | `(box)`（`BoxTypeLabel`）、`*`（`ModifiedStar`） |
+| [`AttributeHandler`](../src/core/model/extension/AttributeHandler.ts) | 某些属性在某类图形上的语义 | `AttributeHandlerRegistry` | box 的 `fill` / `label`（`BoxAttributes`） |
 
-- **cli 对 model 的白名单**：只能引用 `shape/ShapeView`、`DocumentView`、`NumberCodec`、`errors/`，引用 `Shape`、`Group`、`Document` 等可变类型即报错。
-- **model 内部单向**：`errors` ← `NumberCodec` ← `shape` ← `Document`。图形不应知道自己装在哪份文档里。
-- **强制**：以上写成 `.dependency-cruiser.cjs` 的规则（含"无环"与"XML 库只能在 io 用"），由 `npm run check` 执行；违反即为待处理项。
+**四个扩展点共同的契约**：
+- 注册名在同类中必须唯一，重复时安装失败：`duplicate registration: <category>/<name>`，该插件的全部注册撤销。
+- 实现在运行时抛出领域错误（`DomainError`）时，打印为 `error: <message>`；抛出其他异常时，打印为 `error: internal: …`。两种情况都不改变文档，会话继续。
 
-### 1.4 变化点假设
+#### `ShapeProvider`：图形类型
 
-| # | 可能的变化 | 留了什么 | 没留什么（原因） |
+- **职责**：
+  - `create(id, args)`：解析 `create` 的参数并构造图形；
+  - `fromElement(id, attrs)`：从 SVG 元素读回；
+  - `checkReadback(shape)`：读回后检查不变量。
+- **内核调用处**：
+  - `ShapeRegistry.create()` ← [`CreateShapeEdit.execute()`](../src/core/edits/CreateShapeEdit.ts)；
+  - `ShapeRegistry.readerFor()`、`fromElement()`、`checkReadback()` ← [`SvgParser.build()`](../src/core/io/SvgParser.ts)。
+- **不装可选扩展时**：只有六种图形。`create box` 报 `unknown shape type: box (is the plugin loaded?)`；读到 `data-kind="box"` 时，警告并降级为普通 `g`。
+- **违反契约时**：
+  - 新子树里任何一个 id 冲突：报 `id already exists`，整条命令不留痕迹；
+  - `checkReadback` 不通过：警告，并降级为普通元素（[ADR 0002](adr/0002-readback-degradation.md)）。
+
+#### `Command`：命令
+
+- **职责**：提供命令名、用法、help 文案，以及执行逻辑 `run(args, context)`。
+- **内核调用处**：`CommandRegistry.dispatch()` ← [`Interpreter.run()`](../src/core/cli/Interpreter.ts)。
+- **不装可选扩展时**：只有 Phase 1 的 20 条命令。`stats` / `dir` 报 `unknown command`。
+- **违反契约时**：只有共同契约中的那两条。
+
+#### `TreeDecorator`：树标签
+
+- **职责**：`decorate(node)` 为一行返回一个标签，或者返回 `undefined`。
+- **内核调用处**：`labelsFor()` ← [`TreeRenderer`](../src/core/cli/TreeRenderer.ts) 的 `renderDocument()` / `renderSubtree()`。多个标签按注册顺序拼接。
+- **不装可选扩展时**：没有标签，`tree` 的输出与 Phase 1 逐字节相同。
+- **违反契约时**：`decorate` 抛异常时，这次 `tree` 输出 `error: internal: …`，文档不变。
+
+#### `AttributeHandler`：属性语义
+
+- **职责**：`apply(target, attr, value)`，作用于 `scope` 覆盖的图形，以及它声明的 `attributes`。
+- **内核调用处**：`AttributeHandlerRegistry.resolve()` 与 `handler.apply()` ← [`SetAttributeEdit.execute()`](../src/core/edits/SetAttributeEdit.ts)。
+- **不装可选扩展时**：`set` 完全按 Phase 1 的白名单规则处理。
+- **违反契约时**：
+  - 与已注册的处理器同属性、同特异性、范围重叠：安装时报 `attribute handler conflict: …`；
+  - `apply` 抛错，或访问越出目标子树：恢复快照、报错、不进入 undo 栈，也不转去走白名单规则（[ADR 0001](adr/0001-attribute-handler-contract.md)）。
+
+插件机制本身（[plugin/](../src/core/plugin/)）：
+
+| | 说明 |
+|---|---|
+| `Plugin` | `name` + `activate(context)`；只做注册 |
+| `PluginContext` | 四个 `register*` + `addDocumentListener` + `options` + `shapeTypes()` + `createShape(type, id, args)` |
+| `PluginHost.install(plugin, { options, manifest })` | 两种装配方式共用的唯一路径：暂存 → `activate` → 查重 → 处理器冲突 → 清单比较（给出时）→ 整体提交。任何一步失败抛 `PluginInstallError`，该插件的暂存注册全部丢弃，已安装插件不受影响 |
+| 失败信息 | `plugin failed to activate: <name> (<reason>)`、`duplicate registration: <category>/<name>`、`attribute handler conflict: …`、`plugin manifest mismatch: <name> (declared: …, registered: …)` |
+
+### B.2 为复合图形预留的内核钩子
+
+`box` 接入时内核改动必须为 0，因此本节点就把它需要的钩子全部放进内核，并用测试替身 `fbox`（[tests/support/FakeBoxPlugin.ts](../tests/support/FakeBoxPlugin.ts)，只使用 `src/core/index.ts`）逐项验证（[tests/core/CompositeHooks.test.ts](../tests/core/CompositeHooks.test.ts)）。
+
+其中 `createShape` 是在接入 `box` 之前、单独一次内核提交里补上的。原先 `fbox` 直接导入内置插件的 `Rect`、`Text` 类来搭子部件，测试能通过；但真正的插件既不能导入内核内部文件，也不能依赖别的插件，所以这个缺口在动手写 `box` 时才暴露。补上之后，`fbox` 也改为经由 `createShape` 创建子部件，不再导入任何内置插件。
+
+| 需要 | 内核钩子 |
+|---|---|
+| 树显示 `g#n1`，命令反馈显示 `box#n1` | `ShapeView.tag`（元素名）与 `kind`（类型名）分开；序列化与树按 `tag`，`label()` 按 `kind` |
+| 创建反馈 `box#n1 created (g#n1 + rect#n1-rect + text#n1-label)` | `Shape.compositionNote()` |
+| 用已注册的 rect / text 类型搭子部件，而不依赖提供它们的插件 | `PluginContext.createShape(type, id, args)` → `ShapeRegistry.create()` |
+| 创建前检查整棵新子树的 id | `Document.assertSubtreeIdsFree()` ← `CreateShapeEdit` |
+| `data-kind` 读回、未装插件时降级 | `ShapeProvider.type / elementName` + `ShapeRegistry.readerFor(elementName, dataKind)` |
+| 缺子部件时不生成不完整的 box | `ShapeProvider.checkReadback()` + `SvgParser.degrade()` |
+| 不能用 `delete` / `addto` / `group` 摘走必要子部件 | `Shape.assertDetachable(child)` ← `DeleteShapeEdit`、`AddToEdit`、`GroupEdit` |
+| `ungroup` 拒绝 | Phase 1 已有的 `Shape.canUngroup()` |
+| `fill` / `label` 的领域语义 | `AttributeHandler` + `AttributeTarget` |
+| `(box)` 标签 | `TreeDecorator` |
+| `modified-star` 需要知道"打开 / 保存" | `DocumentListener`（`PluginContext.addDocumentListener`） |
+
+### B.3 兼容性验证
+
+- Phase 1 的 228 条测试全部保留并通过（只改了 import 路径与构造方式：`tests/support/TestKernel.ts` 用内置插件装配）。
+- 会话回放：`npm run transcripts -- final` 在 tag `final` 的工作树与当前版本（`--builtin-only`）上分别回放 [doc/transcript/cli-1.txt](transcript/cli-1.txt)（§6 会话 + help + 几条错误路径）与 [cli-1-flowchart.txt](transcript/cli-1-flowchart.txt)（§6.1 版本 A），两次输出逐字节相同。预期输出存于 [doc/transcript/expected/](transcript/expected/)。
+
+### B.4 命令插件：`stats` 与 `dir`
+
+两条命令各在一个独立的插件包里，只经 `src/core/index.ts` 使用内核，与内置命令表（`src/builtin/commands`）互不依赖。组合根 [src/main.ts](../src/main.ts) 的 `CODE_PLUGINS` 列出了二者（方式 A）；`--builtin-only` 不装它们，此时两条命令报 `error: unknown command: <name> (type 'help' for commands)`。装上后它们按注册顺序排在 `help` 末尾。
+
+| 包 | 插件类（默认导出） | 注册 | 测试 |
 |---|---|---|---|
-| 1 | 新图形 / 复合图形 `box`（下阶段必然） | `ShapeFactory.register`；序列化走 `kind` + `attributes()`；`setAttribute` `describe` `canUngroup` 是虚方法，可重写 | 不做插件加载器与 `ShapeProvider`：现在只有 6 种，过早抽象会猜错形状 |
-| 2 | 新输入通道（GUI / agent） | `Editor` 不依赖 cli、不输出文字 | 不做事件总线：暂无多视图同步 |
-| 3 | 新命令 / 撤销粒度 | `Command` 接口；加命令 = 加类 + handler | 不预建 `MacroCommand`：`group` 自己就是一个单元 |
-| 4 | 文件格式 / XML 库 | XML 细节关在 io；fs 经接口注入 | 不抽 `DocumentFormat`：只有 SVG 一种 |
-| 5 | 输出格式 | 渲染集中在 `TreeRenderer` `ShowRenderer` | 不做主题 / 多格式 |
-| 6 | 寻址方式（路径） | `Document.find` 是唯一入口 | 规范不要求，不留解析器 |
-| 7 | 完整 `transform` | 读入保留 `<g transform>` 并回写 | 不支持编辑 / 叠加：会让所有几何方法复杂化 |
+| [plugins/command-stats](../plugins/command-stats/) | `StatsPlugin` | 命令 `stats` | [StatsCommand.test.ts](../plugins/command-stats/tests/StatsCommand.test.ts) |
+| [plugins/command-dir](../plugins/command-dir/) | `DirPlugin` | 命令 `dir` | [DirCommand.test.ts](../plugins/command-dir/tests/DirCommand.test.ts)（测试替身）、[NodeDirectoryReader.test.ts](../plugins/command-dir/tests/NodeDirectoryReader.test.ts)（真实临时目录） |
 
-### 1.5 关键决策与规范未明确处的取值
+**`stats`**：从画布子节点起深度优先遍历，按 `ShapeView.isContainer` 区分容器和叶子，不按类型名判断，所以 `box` 接入后无需修改就会计入 containers，内部叶子照常计数（已用测试替身 `fbox` 验证）。命令只读 `documentView()`，不经过 Editor 的编辑方法，因此不进入 undo 栈。没有文档时与 `tree` 一样报 `no document`。
 
-1. **失败不改状态**：命令先完整校验再修改；错误类的 `message` 即规范文本，cli 只加 `error: `。
-2. **io 命令之后**：`init` `read` `save` `canvas <w> <h>` 成功后清空 undo / redo 栈并禁止 undo，下一次成功编辑才解除。不提供 `--ignore-io` 之类的越界参数。
-3. **`group` 落点**：新容器放在第一个成员原来的父容器与位置；成员按文档顺序；成员父容器不同时，其余成员被拉进这个父容器。`group` 的 undo 按原下标升序放回，才能逐位还原。
-4. **环检测**：`group` / `addto` 的目标位于被移动图形的子树内时，报 `cannot group a container into its own descendant`。
-5. **按 id 查找**用遍历（O(n)），不维护索引，避免索引与树不同步。
-6. **对容器 `set`**：只接受 `fill` `stroke` `stroke-width`，并递归到全部子孙；其余属性报 `unknown attribute`。
-7. **画布根是 `RootGroup`**：不参与 `find`、不能 `ungroup`。
-8. **redo = 对同一个 Command 再次 `execute`**：`Create` / `Group` 复用首次创建的图形对象，`Delete` 放回原对象，保证其他命令持有的引用在 undo → redo 后仍有效。
-9. **读入 SVG**：只认 6 种元素，其余元素整棵子树跳过并警告；图形不认识的**属性**（`rx` `font-size` `opacity`…）静默丢弃，所以 `read` → `save` 有损；缺 id 分两遍补（先收集全部显式 id），补出的 id 不会撞上文件后面的显式 id；`<g transform>` 原样保留，不可编辑。
-10. **`read` / `save` 原子**：失败时文档、历史、默认路径都不变。`read` / `save <f>` 成功后 `<f>` 成为默认路径，`init` 清除；`(N elements)` 的 N 不含 `<svg>` 根。
-11. **回显文本**：规范只给了 move 与 set，其余自拟——`created ↔ removed`、`deleted ↔ restored into <父>`、`group ↔ removed (n children restored)`、`ungroup ↔ restored with n children`、`addto ↔ moved back into <原父>`、`front/back ↔ z-order restored`、`scale ↔ scale undone`。
-12. **`tree` 列对齐**：描述列 = 全树最长"前缀 + 标签"+ 2 空格。规范三份示例里两份符合，6.1 节手绘的示例对齐方式不同，属示例自相矛盾，取多数。
-13. **`create ... in <容器>`**：倒数第二个 token 恰为 `in` 时视为子句，其余都是位置参数。已知限制：text 内容恰为 `in` 且后面紧跟 id 时会被误判。
-14. **`init` / `canvas` 参数**：要么 0 个要么 2 个，只给一个报用法错误（**用户确认保持严格**）。
-15. **数字输出**：整数不带小数点，去掉浮点误差与尾零，`-0` 输出 `0`（`NumberCodec`）。
+**`dir`**：目录访问用适配器模式。
 
-### 1.6 修订记录
-
-| 版本 | 日期 | 变更 |
+| 适配器模式角色 | 本实现 | 职责 |
 |---|---|---|
-| v0.1 | 10-18 | 初稿 |
-| v0.2 | 10-18 | 确认 `save` 后保留 undo 栈、`group` 落点 |
-| v0.3 | 10-18 | 改为 io 命令一律清栈；不做 `--ignore-io` |
-| v0.4 | 10-18 | 实现 model：Composite 由安全式改透明式（避免循环依赖）；`canUngroup` 上移到 `Shape`；新增 `RootGroup` `ShapeSpec` `ShapeState` `NumberCodec` `DocumentView` |
-| v0.5 | 10-18 | 实现 commands：`Shape.anchor()`（move 回显）；`ZOrderCommand` 用静态工厂 |
-| v0.6 | 10-18 | 实现 app / cli：新增 `Interpreter`；cli 对 model 收紧为白名单；`HelpHandler` 改接收函数（避免循环） |
-| v0.7 | 10-18 | 实现 io：`Editor` 注入 `FileSystem`；填写第 3、4 节 |
-| v0.8 | 10-20 | 新增规范两个完整会话的回放测试 |
-| v0.9 | 10-20 | `model/` 内部整理：14 个图形文件移入 `model/shape/`；新增 model 内部分层规则 |
-| v0.10 | 10-20 | 整体检查：修 `main.ts` 缺失脚本崩溃；新增端到端与随机会话测试；修正文档与代码不符之处 |
-| v0.11 | 10-20 | 精简本文档（章节按规范四项重排，决策合并为 1.5） |
+| Target（客户需要的接口） | [`DirectoryReader`](../plugins/command-dir/src/DirectoryReader.ts) | `list(path): DirectoryEntry[]`，返回直接子项（不含 `.`、`..`），失败抛 `DirectoryReadError` |
+| Client | [`DirCommand`](../plugins/command-dir/src/DirCommand.ts) | 只认识 `DirectoryReader`：分组、排序、格式化、空目录提示 |
+| Adapter | [`NodeDirectoryReader`](../plugins/command-dir/src/NodeDirectoryReader.ts) | 把 Adaptee 的接口和数据转成 Target：`Dirent` → `DirectoryEntry`；`ENOENT` / `EACCES` / `ENOTDIR` 等系统错误 → `DirectoryReadError`（`error: cannot read directory: <path>`） |
+| Adaptee | Node 的 `fs.readdirSync(path, { withFileTypes: true })` | 真实文件系统 |
+| 测试替身 | [`FakeDirectoryReader`](../plugins/command-dir/tests/support/FakeDirectoryReader.ts) | 内存目录表，实现同一 Target 接口 |
 
-## 2. 过程记录
+`DirPlugin` 的构造参数（reader、工作目录）缺省为 `NodeDirectoryReader` 与 `process.cwd()`。代码装配和配置装配都用无参构造，因此得到同一个命令实现和同一个目录访问接口；只有测试会传入替身或临时目录。
 
-本项目由用户（学生）与 AI 智能体 Claude Code（下称 Agent）协作完成。**[用户]** 表示用户提出、决定或发现；**[Agent]** 表示 Agent 自己发现并处理。
+约定：
+- 工作目录取 `process.cwd()`，即启动 CLI 的目录。`read` / `save` 不改变它，`dir` 也不读当前 SVG 所在的目录（有测试）。
+- 排序：先目录（`[DIR]`），后文件（`[FILE]`），然后是符号链接（`[LINK]`），最后是其他特殊项（`[OTHER]`，如 FIFO、设备文件）。组内按名称的 UTF-16 码元升序排列，与区域设置和 `readdir` 返回的顺序无关。
+- 符号链接（Windows 上包括 junction）一律显示为 `[LINK]`，不跟随其目标，也不判断目标是目录还是文件。
+- 标记统一补齐到 6 个字符再加一个空格，所以 `[DIR]` 后有两个空格，`[FILE]` 和 `[LINK]` 后有一个。
+- `dir` 不接触 `CommandContext.editor`：没有文档时可用；成功或失败都不改变文档、dirty 状态和 undo/redo 历史，也不会解除 `save` 之后的撤销限制（均有测试）。
 
-### 2.1 用户的决策与要求
+### B.5 两种装配方式与配置加载器
 
-- **[用户]** `save` 后的 undo：先主张"保留栈，但 `save` 本身不可 undo"，随后提出 `undo --ignore-io` 参数，使用户能越过 `save` 撤销它之前的非 io 命令。Agent 评估可行，但指出默认行为必须与规范 4.3 逐字一致。**用户最终决定放弃该参数、io 命令一律清栈，以免扣分**（1.5-2）。
-- **[用户]** `group` 的落点：Agent 用例子说明规范未定义，用户选"第一个成员的位置"（1.5-3）。
-- **[用户]** 要求把 `model/` 里图形相关文件收进 `model/shape/`。Agent 先核对依赖（没有图形类引用 `Document`），建议 `Document` / `NumberCodec` 留在根；用户采纳。
-- **[用户]** Agent 提出：init 命令规范写的是 `init [w] [h]`，两个参数都是可选的，也可以理解为 `init 400` 合法、高度取默认 600。用户觉得：应该保持严格模式，要么两个同时出现，要么两个不出现，不能够出现未定义的动作。因此 `init` / `canvas` 的单参数问题：保持严格（1.5-14）。
-- **[用户]** 要求精简本文档、区分用户与 Agent（v0.11）。
+两种方式最后都调用同一个 `PluginHost.install(plugin, { options, manifest })`，暂存、激活、查重、冲突检查、清单比较和失败回滚都在这里完成（见 B.1）。两者的差别只在最外层：由谁实例化插件，由谁决定装哪些插件。
 
-### 2.2 用户发现的 Agent 疏漏
+| | 方式 A：改代码 | 方式 B：改配置（缺省） |
+|---|---|---|
+| 插件清单 | [src/main.ts](../src/main.ts) 的 `CODE_PLUGINS` | 仓库根的 [plugins.config.json](../plugins.config.json) |
+| 谁实例化 | 组合根 `new XxxPlugin()` | [`PluginLoader`](../src/host/PluginLoader.ts)：按模块名动态导入，取默认导出 |
+| options | `CODE_PLUGINS` 项的 `options` | 配置项的 `options`，原样交给 `PluginContext.options` |
+| 清单比较 | 不比较（`manifest` 省略，靠类型检查） | 用插件包 `package.json` 的 `contributes` 比较 |
+| 启动 | `npm run cli -- --assembly=code` | `npm run cli`，或 `--assembly=config`、`--config=<path>` |
 
-- **[用户→Agent]** 追问"规范第 6、6.1 节两个完整会话是否做成了回放测试"。Agent 核对后承认只做了一半：第 6 节漏了一次 `tree`，6.1 节分散在两个文件且缺 `tree` 与 `save`，也没有用真正的 `Repl` 验证整份会话文本。已补 `transcripts/SpecTranscripts.test.ts`（Interpreter 与 Repl 两种回放）。
+`--builtin-only` 两种都不装，只保留 Phase 1 的内置命令和图形。目前两份清单列的是同样的插件（stats、dir），因此两种方式启动后行为相同。
 
-### 2.3 Agent 自己发现并纠正的问题
+**配置格式**：
 
-1. **循环依赖（Shape ⇄ Group）**：安全式 Composite 要求两个文件互相 import。设计阶段评估后改为透明式（v0.4）。
-2. **循环依赖（HelpHandler ⇄ CommandTable）**：Agent 写出，`dependency-cruiser` 的 `no-circular` 当场报错；改为 `HelpHandler` 只接收"返回 handler 列表"的函数。
-3. **`exit` 后仍执行后续行**：回放测试暴露——readline 关闭后仍会发出同一块输入里已缓冲的行。加守卫并留回归测试。
-4. **第三方库行为与假设不符**：Agent 原以为在 `xmldom` 的 `onError` 里抛自己的错即可；测试显示会被二次包装成 `internal` 错误。先用小脚本探测库的真实行为，再改为"记录第一个错误 + 捕获 `ParseError`，统一转 `invalid svg`"。
-5. **规范示例互相矛盾**：`tree` 的列对齐在三份示例里不一致。逐份对照后取多数（1.5-12）。
-6. **覆盖率暴露盲区**：首次 92%，`Ellipse` 仅 27%，`addto` / `back` 从未经 CLI 测试。补参数化的图形测试与 handler 测试，升到 98%。
-8. **Agent 两次写错测试预期**（实现没错）：对根级容器 `ungroup`，被规范规定的 `cannot ungroup top-level container` 拒绝；`create rect ... in` 里 `in` 被当作可选的 `fill`。都改了测试而非实现。
-9. **整体检查的发现**：
-   - `npm run cli -- 不存在的脚本` 带着流错误堆栈崩溃（进程内测试覆盖不到 `main.ts`）；改为经 `NodeFileSystem` 读入，并补端到端测试。
-   - 文档：1.4 的第 15–22 条被错放到修订记录之后、类图是旧版本、工厂 / 模板方法两行与代码不符、"纳入 `npm test`" 实为 `npm run check`。
-   - 随机会话测试的第一版生成器几乎全是失败（`ungroup` 成功 0 次），被测试里的统计断言抓出，改为感知当前文档的生成器。
+```json
+{
+  "plugins": [
+    { "module": "@svgframe/plugin-command-stats" },
+    { "module": "./plugins/command-dir", "options": {}, "enabled": true }
+  ]
+}
+```
 
-## 3. 一致性自查
+- `module`（必填，非空字符串）：
+  - 以 `./`、`../` 开头的按配置文件所在目录解析，与当前工作目录无关。
+  - 其余按 Node 的模块解析规则解析，起点同样是配置文件所在目录。
+  - 两种写法都交给 `createRequire(<配置文件>).resolve()`，加载器里没有任何插件名。
+  - 根 `package.json` 用 npm workspaces（`"workspaces": ["plugins/*"]`）把 `plugins/*` 链接为 `node_modules/@svgframe/*`，所以包名写法可以直接用。
+- `options`（可选，对象，缺省 `{}`）：原样交给插件。
+- `enabled`（可选，布尔，缺省 `true`）：为 `false` 时完全跳过，连模块也不解析。
+- 未知键忽略。
 
-> 截至 v0.11 的一次自查
+**加载流程**：按数组顺序逐项处理：解析模块 → `import()` → 取默认导出（插件类以无参构造实例化，也可以直接导出插件对象）→ 从模块文件向上找最近的 `package.json`，读出其中的 `contributes`（缺省为空）→ `install`。
 
-### 3.1 模块划分：实际目录与方案是否一致？
+**失败处理**：每种失败都只打印一行 `error: …`，然后继续处理下一项，主程序不退出。
 
-**一致。** `src/` 下五个模块目录加 `main.ts` 与 1.1 完全对应。差异都在模块内部，已记入修订记录：
+| 失败 | 输出 | 判断方式 |
+|---|---|---|
+| 模块找不到 | `error: plugin not found: <module>` | 只有模块解析失败才算这一类 |
+| 没有默认导出 | `error: plugin has no default export: <module>` | 模块里 `default` 为 `undefined` |
+| `contributes` 与实际注册不一致 | `error: plugin manifest mismatch: <name> (declared: …, registered: …)` | `PluginHost` 按类别比较名称集合 |
+| `activate` 抛错 | `error: plugin failed to activate: <name> (<reason>)` | `PluginHost` 报出 |
+| 注册名重复（与内置或之前的插件） | `error: duplicate registration: <category>/<name>` | `PluginHost` 报出 |
+| 模块存在，但求值失败或它的依赖缺失 | `error: plugin failed to load: <module> (<reason>)` | 解析已经成功，所以不会误报为"找不到" |
+| 默认导出不是插件，或 `contributes` 格式错误 | `error: plugin failed to load: <module> (…)` | |
+| 配置语法或结构不合法 | `error: invalid plugin config` | 整份配置先全部校验，任何一处不合法就一个插件也不装，只用内置能力启动 |
+| 配置文件不存在 | （无输出） | 视为没有可选插件 |
 
-| 差异 | 记录 |
+清单不一致、激活失败、重复注册这三种情况下，该插件的全部暂存注册都会撤销；已经装好的插件保留，后面的插件继续加载。这些错误行在横幅之前打印。
+
+**测试**：
+- [tests/host/PluginLoader.test.ts](../tests/host/PluginLoader.test.ts)（21 条）：在临时目录里写出配置和纯 JS 的插件包，逐条覆盖上表的每一行，以及顺序、`options` 传递、`enabled: false`、相对路径与包名两种写法、回滚。
+- [tests/e2e/Cli.test.ts](../tests/e2e/Cli.test.ts)：真实启动进程，检查各个启动参数和配置错误时的输出。
+- 双装配一致性有两处：
+  - `npm run transcripts -- assembly`：在只含固定文件的临时目录里，用 `--assembly=code` 和 `--assembly=config` 分别回放 [doc/transcript/cli-2-commands.txt](transcript/cli-2-commands.txt)，日志写在该目录之外，比较结果逐字节相同。
+  - e2e 测试在同一个固定目录里做同样的比较。
+
+### B.6 图形插件 `box`
+
+[plugins/shape-box](../plugins/shape-box/)（`@svgframe/plugin-shape-box`）只经 `src/core/index.ts` 使用内核，向三个扩展点各注册一项，与 `package.json` 的 `contributes` 一致：
+
+| 扩展点 | 实现 | 作用 |
+|---|---|---|
+| `ShapeProvider` | [`BoxProvider`](../plugins/shape-box/src/BoxProvider.ts) → [`Box`](../plugins/shape-box/src/Box.ts)（继承 `Group`） | `create box <id> <x> <y> <w> <h> "<label>"`；读回 `<g data-kind="box">` |
+| `AttributeHandler` | [`BoxAttributes`](../plugins/shape-box/src/BoxAttributes.ts)，作用范围 `TypeScope('box')` | `fill` 只改 `<id>-rect`；`label` 改写 `<id>-label` 的文本 |
+| `TreeDecorator` | [`BoxTypeLabel`](../plugins/shape-box/src/BoxTypeLabel.ts) | box 行尾追加 `(box)`，无状态 |
+
+`options.fill`（可选，非空字符串）是新建 box 的框体颜色，缺省为 `#4a90d9`；不合法时 `activate` 抛错，表现为 `plugin failed to activate`。
+
+**取舍**（正式记录见 [ADR 0002](adr/0002-readback-degradation.md)、[ADR 0005](adr/0005-composite-parts.md)）：
+- **子部件**：
+  - id 由 `<id>-rect`、`<id>-label` 派生，见 `Box.partIds`。
+  - 两个部件经 `createShape('rect' | 'text', …)` 创建，参数校验沿用 rect / text 自己的规则。
+  - 标题位于 `(x + 20, y + h/2 + 5)`，与 Phase 1 §4.4 的示例一致。
+- **id 冲突**：创建前由内核检查整棵新子树的 id，有冲突则整条命令失败，不留下任何节点。
+- **必要子部件**：`delete`、`addto`、`group` 试图摘走 `<id>-rect` 或 `<id>-label` 时一律拒绝，报 `cannot detach <part>: required part of box <id>`。
+  - 直接编辑子部件（例如 `set n1-rect stroke red`）仍然允许。
+  - 往 box 里追加、删除额外子节点也允许。
+  - `ungroup` 拒绝。
+- **`fill` 的语义**：普通 `g` 的 `set fill` 会递归改所有子节点；box 的处理器只改框体，标题和额外子节点不受影响。处理器覆盖不到的属性（如 `stroke`）仍按 Phase 1 的 `g` 规则处理。
+- **读回**：带 `data-kind="box"` 的元素按以下规则处理：
+  - 装了插件：还原为 box。
+  - 没装插件：降级为普通 `g`，并给出警告。
+  - 缺少必要子部件，或子部件类型不对：用 `warning: box n1 is missing part …` 或 `… part n1-rect is a circle, expected rect` 警告，并降级为普通 `g`，不会生成不完整的 box。
+  - 重复 id 违反全局唯一性，整个读入被拒绝，当前文档保持不变。
+
+**两种装配方式各演示一次**：从同一个内核提交分出两个分支，各自接入 `box`，再合并回 `main`。
+
+| | 方式 A：改代码 | 方式 B：改配置 |
+|---|---|---|
+| 分支 | `demo/box-code` | `demo/box-config` |
+| 运行代码 | 新增 `plugins/shape-box/**`；只改 `src/main.ts`（`CODE_PLUGINS` 加一项，外加对应的 import） | 新增 `plugins/shape-box/**`；只改 `plugins.config.json`（加一项） |
+| 依赖元数据 | 无 | `package-lock.json`：npm workspaces 为新包加一条本地链接，使包名 `@svgframe/plugin-shape-box` 可解析 |
+| 内核与既有插件 | `git diff C^ C -- src/core src/builtin src/host plugins/command-stats plugins/command-dir` 为空 | 同左 |
+| 单独检出该提交时 | 只有 e2e 的双装配一致性用例失败，因为此时只有代码清单里有 box，`help` 在两种方式下不同；其余全部通过 | 同左（反过来，只有配置清单里有 box） |
+
+两条分支合并回 `main` 后，两份清单又一致了，全部测试和双装配回放都通过。tag `p2-demo-box-code`、`p2-demo-box-config` 分别指向 A、B 两个提交。
+
+**测试**：
+- [BoxPlugin.test.ts](../plugins/shape-box/tests/BoxPlugin.test.ts)：用测试替身代替扩展上下文，不装任何其他插件，连内置图形也不装。覆盖注册内容与 `contributes` 一致、`options.fill`、子部件的创建参数、读回校验。
+- [BoxSession.test.ts](../plugins/shape-box/tests/BoxSession.test.ts)：在缺省装配上跑命令。覆盖完整的 §6.1 版本 B，以及嵌套、id 冲突、必要子部件、`set` 的 undo/redo 与失败回滚、序列化、降级、重复 id。
+- 会话 [doc/transcript/cli-2-box.txt](transcript/cli-2-box.txt)：§6.1 版本 B 加上读回和不变量检查。用两种装配方式分别回放，输出逐字节相同（`npm run transcripts -- assembly`，现在覆盖全部 4 个会话，包括 Phase 1 的两个）。
+
+### B.7 树标签：`modified-star` 与 `(box)` 并存
+
+[plugins/tree-star](../plugins/tree-star/)（`@svgframe/plugin-tree-star`）提供一个类 [`ModifiedStar`](../plugins/tree-star/src/ModifiedStar.ts)，它同时实现两个接口：
+- `TreeDecorator`，注册名 `modified-star`；
+- `DocumentListener`：在打开、保存时建立快照。
+
+`DocumentListener` 不属于四个扩展点，所以不参与清单比较，`contributes` 只声明 `decorators: [modified-star]`。插件的状态（当前文档的只读视图、节点快照、整份文档的快照）全部在实例字段里，没有模块级变量。两个会话各用一个插件实例时互不影响，有测试。
+
+**语义**（正式记录见 [ADR 0003](adr/0003-modified-star-semantics.md)）：
+
+| 取舍 | 选择 | 理由 |
+|---|---|---|
+| dirty 判定 | **按内容与上次保存（或打开）时比较**：`undo` 回到保存点、或手动改回原值后，`*` 消失 | `*` 回答"现在保存会不会改变文件"；undo/redo 栈不写入文件。和常见编辑器的习惯一致 |
+| 节点的"内容" | 自身属性 + 文本 + 父节点 id | `move` 容器时实际变的是叶子坐标，所以标叶子；换了父节点的节点也标 |
+| 祖先传播 | **不传播**：子孙被修改、子节点增减时，容器行不标 `*` | 修改很深的节点时，不会出现一长串 `*` |
+| 标题行 `svg (WxH)` | 代表整份文档：画布尺寸、任一节点的内容、节点集合、兄弟顺序有一项与快照不同，就标 `*` | 删除节点、`front` / `back` 不改变任何节点的自身内容，只能在这里看出来 |
+| 新建节点 | **立即标记**（id 不在快照里） | 它还不在已保存的文件中；建了又删则回到保存点 |
+| 基准 | `init`、`read` 成功、`save` 成功时整体替换快照；失败的 `read` / `save` 不影响快照 | 依赖 `Editor` 只在成功时通知 `DocumentListener` |
+| 拼接顺序 | **按注册（装配）顺序**，两份插件清单都把 `modified-star` 放在 `box` 之后，所以显示为 `g#n1 (box) *` | 渲染器本来就按注册顺序拼接，不认识具体标签；`*` 总在行尾 |
+
+Phase 1 在 `save` 时会清空 undo 历史，所以撤销不会越过保存点。"undo 回到保存点"指的是保存之后编辑、再撤销这些编辑。
+
+这套语义只用到了原有的 `DocumentListener` 通知，**内核和渲染器都没有改动**。
+
+**测试**：
+- [ModifiedStar.test.ts](../plugins/tree-star/tests/ModifiedStar.test.ts)（13 条）：只装本插件。状态机覆盖"编辑 → 保存 → 再编辑 → undo 回到保存点 → redo → 手动改回原值"、`read` 成功和失败、`init`、另存为，以及每一种编辑落在哪一行（深层修改、移动容器、`addto`、`group`、`delete`、`back`、`canvas`、`tree <id>`）、实例隔离、不装插件时的树。
+- [tests/plugins/LabelCoexistence.test.ts](../tests/plugins/LabelCoexistence.test.ts)：两个标签并存时的输出，以及交换装配顺序后拼接顺序随之交换、两个插件都不用改。
+- 会话 [doc/transcript/cli-2-labels.txt](transcript/cli-2-labels.txt)：两种装配方式下输出逐字节相同。
+
+`--builtin-only` 不装任何标签，`tree` 的输出和 `final` 逐字节相同。[cli-2-box](transcript/expected/cli-2-box.out) 的预期输出里，第一次 `tree` 在保存之前，所以各行都多了 `*`。[tests/e2e/Cli.test.ts](../tests/e2e/Cli.test.ts) 的第一条用例检查缺省启动下的树，同样改成了带 `*` 的期望。
+
+### B.8 重构前后的模块依赖图
+
+两张图都由 [scripts/dependency-graph.mjs](../scripts/dependency-graph.mjs)（`npm run graph`）从 git 历史中的实际 import 关系生成，不是手画的：
+- 模块 = 源文件所在目录；`src/core/index.ts` 单列为公开 API。
+- 边上的数字 = 两个模块之间文件级依赖对的个数。
+- 测试与脚本不计入。
+
+PlantUML 源文件是 [modules-phase1.puml](diagrams/modules-phase1.puml) 和 [modules-phase2.puml](diagrams/modules-phase2.puml)，下面的图片由它们渲染而来。生成时所用的提交号写在 `.puml` 的注释行里。脚本还会生成一份不依赖 PlantUML 的 SVG 预览，见 [doc/diagrams/](diagrams/)。
+
+**Phase 1（`final`）**
+
+![Phase 1 模块依赖](diagrams/modules-phase1.png)
+
+**Phase 2（`p2`）**
+
+![Phase 2 模块依赖](diagrams/modules-phase2.png)
+
+从图上能读出的变化：
+- **命令表与界面层之间的环没有了。** Phase 1 里 `cli` 和 `cli/handlers` 互相依赖（22 对和 20 对），原因是界面层要按名字认识每一个处理器。Phase 2 里这些处理器变成了 `builtin/commands`，只依赖 `core/index`；`core/cli` 只认识 `Command` 接口。
+- **插件只连到一个点。** 6 个插件包都只指向 `core/index`，彼此之间没有边。
+- **内核不知道外面有什么。** 内核框里除了 `core/io → @xmldom/xmldom`，没有任何边指向框外：脚本输出 `kernel→non-kernel edges: 0`，`npm run deps` 也会检查同样的规则。
+- **一处没有变的地方。** `model` 和 `model/shape` 之间在模块级仍有一对回边：`NumberCodec` 放在 `model` 根目录，而 `Document` 依赖 `shape`。这在文件级没有环，两个阶段都有，本次没有调整。
+
+<details>
+<summary>PlantUML 源码：Phase 1</summary>
+
+```plantuml
+@startuml
+' 由 scripts/dependency-graph.mjs 从 final (25183b7) 生成，请勿手改（注释不出现在图上，换提交号不影响渲染结果）
+title Phase 1 模块依赖（final）
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "内核" #dbe8f7 {
+  [app] as app
+  [cli] as cli
+  [cli/handlers] as cli_handlers
+  [commands] as commands
+  [io] as io
+  [model] as model
+  [model/errors] as model_errors
+  [model/shape] as model_shape
+}
+
+package "装配处" #fbe7cf {
+  [main] as main
+}
+
+package "第三方" #eeeeee {
+  [@xmldom/xmldom] as _xmldom_xmldom
+}
+
+app --> commands : 11
+app --> io : 3
+app --> model : 3
+app --> model_errors : 3
+app --> model_shape : 2
+cli --> app : 4
+cli --> cli_handlers : 20
+cli --> model : 2
+cli --> model_errors : 4
+cli --> model_shape : 2
+cli_handlers --> app : 18
+cli_handlers --> cli : 22
+cli_handlers --> model : 4
+commands --> model : 11
+commands --> model_errors : 8
+commands --> model_shape : 14
+io --> _xmldom_xmldom : 1
+io --> model : 4
+io --> model_errors : 4
+io --> model_shape : 3
+main --> app : 1
+main --> cli : 1
+main --> io : 1
+model --> model_errors : 6
+model --> model_shape : 3
+model_shape --> model : 7
+model_shape --> model_errors : 11
+@enduml
+```
+
+</details>
+
+<details>
+<summary>PlantUML 源码：Phase 2</summary>
+
+```plantuml
+@startuml
+' 由 scripts/dependency-graph.mjs 从 HEAD (4da32f5) 生成，请勿手改（注释不出现在图上，换提交号不影响渲染结果）
+title Phase 2 模块依赖（p2）
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "内核" #dbe8f7 {
+  [core/app] as core_app
+  [core/cli] as core_cli
+  [core/edits] as core_edits
+  [core/index] as core_index
+  [core/io] as core_io
+  [core/model] as core_model
+  [core/model/errors] as core_model_errors
+  [core/model/extension] as core_model_extension
+  [core/model/shape] as core_model_shape
+  [core/plugin] as core_plugin
+}
+
+package "插件" #dff2dc {
+  [builtin/commands] as builtin_commands
+  [builtin/shapes] as builtin_shapes
+  [plugins/command-dir] as plugins_command_dir
+  [plugins/command-stats] as plugins_command_stats
+  [plugins/shape-box] as plugins_shape_box
+  [plugins/tree-star] as plugins_tree_star
+}
+
+package "装配处" #fbe7cf {
+  [host] as host
+  [main] as main
+}
+
+package "第三方" #eeeeee {
+  [@xmldom/xmldom] as _xmldom_xmldom
+}
+
+builtin_commands --> core_index : 21
+builtin_shapes --> core_index : 6
+core_app --> core_edits : 11
+core_app --> core_io : 3
+core_app --> core_model : 5
+core_app --> core_model_errors : 3
+core_app --> core_model_extension : 2
+core_app --> core_model_shape : 1
+core_cli --> core_app : 3
+core_cli --> core_model : 2
+core_cli --> core_model_errors : 4
+core_cli --> core_model_shape : 3
+core_edits --> core_model : 11
+core_edits --> core_model_errors : 8
+core_edits --> core_model_extension : 4
+core_edits --> core_model_shape : 13
+core_index --> core_app : 2
+core_index --> core_cli : 7
+core_index --> core_model : 2
+core_index --> core_model_errors : 4
+core_index --> core_model_extension : 10
+core_index --> core_model_shape : 5
+core_index --> core_plugin : 3
+core_io --> _xmldom_xmldom : 1
+core_io --> core_model : 4
+core_io --> core_model_errors : 4
+core_io --> core_model_extension : 2
+core_io --> core_model_shape : 2
+core_model --> core_model_errors : 6
+core_model --> core_model_shape : 3
+core_model_extension --> core_model : 1
+core_model_extension --> core_model_errors : 3
+core_model_extension --> core_model_shape : 10
+core_model_shape --> core_model : 1
+core_model_shape --> core_model_errors : 4
+core_plugin --> core_app : 4
+core_plugin --> core_cli : 7
+core_plugin --> core_model_extension : 7
+core_plugin --> core_model_shape : 2
+host --> builtin_commands : 1
+host --> builtin_shapes : 1
+host --> core_app : 1
+host --> core_cli : 2
+host --> core_io : 1
+host --> core_plugin : 6
+main --> core_io : 1
+main --> core_plugin : 2
+main --> host : 2
+main --> plugins_command_dir : 1
+main --> plugins_command_stats : 1
+main --> plugins_shape_box : 1
+main --> plugins_tree_star : 1
+plugins_command_dir --> core_index : 3
+plugins_command_stats --> core_index : 2
+plugins_shape_box --> core_index : 6
+plugins_tree_star --> core_index : 2
+@enduml
+```
+
+</details>
+
+### B.9 架构决策记录（ADR）
+
+完整记录在 [doc/adr/](adr/)。每条都写了背景、决策、考虑过的备选方案、后果，以及由哪些测试验证。
+
+| ADR | 决策 | 主要理由 |
+|---|---|---|
+| [0001 属性扩展点契约](adr/0001-attribute-handler-contract.md) | 处理器经 `AttributeTarget` 只能读写目标子树的属性。多个处理器命中时，类似 CSS 选择器，只执行特异性最高的一个（类型 3 > 类别 2 > 任意 1）；同级且范围重叠的在安装时就被拒绝。一次 `set` 用目标子树的快照实现撤销和失败回滚，失败时不转去走白名单规则 | 结果与注册顺序无关；冲突在启动时暴露；处理器不必自己写撤销逻辑 |
+| [0002 读回降级](adr/0002-readback-degradation.md) | 有 `data-kind` 但没装对应插件，或者缺部件、部件类型不对：警告后降级为普通 `g`。重复 id：拒绝整个读入，保留原文档 | 一个手改坏的节点不应让整份合法的 SVG 打不开；id 是全局寻址的基础，不能靠降级消除 |
+| [0003 `modified-star` 语义](adr/0003-modified-star-semantics.md) | 按内容与上次保存（或打开）时比较；不向祖先传播；标题行代表整份文档；新建节点立即标记；拼接顺序 = 装配顺序 | `*` 表示"现在保存会不会改变文件"；修改深层节点时不会出现一长串 `*`；内核零改动 |
+| [0004 清单校验时机](adr/0004-manifest-check-at-install.md) | 两种装配方式都走 `PluginHost.install`：暂存 → 激活 → 查重 / 冲突 / 清单比较 → 整体提交。任何一步失败，就丢弃该插件的全部暂存注册 | 错误在启动时暴露；注册表里不会留下"装了一半"的插件 |
+| [0005 box 子部件](adr/0005-composite-parts.md) | id 派生为 `<id>-rect` / `<id>-label`；子部件经 `PluginContext.createShape` 用已注册的类型创建；创建前检查整棵子树的 id；`delete`、`addto`、`group` 不能摘走必要部件 | 插件不依赖内置插件的实现类；任何时刻都不存在不完整的 box |
+
+### B.10 与 AI 协作的检查与修正
+
+**用户的决策与要求**
+
+| 事项 | 决定 |
 |---|---|
-| model：透明式 Composite，新增 `RootGroup` `ShapeSpec` `ShapeState` `NumberCodec` `DocumentView` | v0.4 |
-| `Shape.anchor()`；commands 新增 `NothingToUndoError` `NothingToRedoError` | v0.5 |
-| cli 新增 `Interpreter` `ReplOptions` | v0.6 |
-| io 新增 `ParseResult` 与三个错误类；`Editor` 注入 `FileSystem` | v0.7 |
-| `model/` 内新增 `shape/` 子目录 | v0.9 |
+| 多个属性处理器同时命中时怎么办 | 用户提出类比 CSS 选择器，按"行内 > 文件内 > 全局"的优先级处理。实现为类型 3 > 类别 2 > 任意 1，只执行特异性最高的一个，同级重叠的在安装时拒绝（[ADR 0001](adr/0001-attribute-handler-contract.md)） |
+| 未知命令的提示文本 | 保持 Phase 1 原样：`error: unknown command: <name> (type 'help' for commands)` |
+| `modified-star` 的 dirty 语义 | 用户先选了"执行过编辑命令"，理由是 undo/redo 栈已经被修改。Agent 说明了两种方案的差别：按命令判定需要内核新增编辑通知，按内容判定内核零改动，并且与常见编辑器的习惯一致。用户随后改为"按内容比较"（[ADR 0003](adr/0003-modified-star-semantics.md)） |
+| 祖先容器行是否标 `*` | 用户决定不标，理由是修改很深的子节点时会出现一长串 `*` |
 
-"一类一文件、文件名 = 类名"用脚本检查过：88 个源文件全部符合（曾有两处接口与类同文件，已拆出）。
+**Agent 发现并纠正的问题**
 
-### 3.2 依赖方向：规则有没有被违反？
-
-**没有。**
-- **工具**：`npm run deps` 报告 `no dependency violations found`（92 个模块、257 条依赖）。还逐条植入了违规依赖（`model → cli`、`shape → Document`、`cli → model/shape/Shape`、`errors → NumberCodec`、`NumberCodec → shape`），确认每条规则都会报错，再还原。
-- **抽样**（脚本统计 import 数）：`commands→model` 33；`io→model` 11；`app→commands / io / model` 11 / 3 / 8；`cli→app` 22；`cli→model` 12（全部在白名单内）；`main→app / cli / io` 各 1；其余方向均为 0。
-- **过程中曾违反**：`HelpHandler ⇄ CommandTable` 循环依赖，被 `no-circular` 拦下并修复（2.3-2）。
-
-### 3.3 规范禁令
-
-| 规范要求 | 检查 | 结果 |
+| 事项 | 发现时机 | 处理 |
 |---|---|---|
-| 禁止按类型名 `switch` / `instanceof` 分派 | `grep src/` | `switch` 只出现在 5 个叶子图形的 `setOwnAttribute`，分派的是**属性名**（白名单）；`instanceof` 只用于判断 `Error` |
-| 按名字分派只有两处且标注待重构 | 审阅 | `CommandTable`、`ShapeFactory`，注释与 1.2 均已标注 |
-| 容器与叶子统一操作 | 测试 | move / scale / set / delete 走同一个命令类，无 `if (isGroup)` |
-| 命令失败不改变状态 | 测试 | 每个错误场景比对前后整棵树快照与 undo 深度；随机会话再验证 |
-
-## 4. 质量保证手段
-
-### 4.1 功能是否完整
-
-规范命令总表的 19 条命令全部实现并各有测试；4.2 节 11 种错误文本逐字有断言（分布在 `Interpreter` `StructureCommands` `SessionWithIo` `SpecTranscripts` 测试中）；4.4 节 `box` 属后续阶段，本阶段报 `unknown shape type`，有测试。
-
-以规范的完整 transcript 为验收标准（逐行断言，不是"大致像"）：
-
-| 来源 | 测试 | 结果 |
-|---|---|---|
-| 第 6 节完整会话（含 `save` / `read other.svg` / 补 id 警告） | `SpecTranscripts` | 命令与输出逐字一致；Interpreter 逐步断言 + Repl 整份文本断言 |
-| 6.1 节流程图版本 A | `SpecTranscripts` | 同上；仅 `tree` 列对齐不同（1.5-12），测试保留规范原文并只忽略标签与属性间的空格数 |
-| 0.1 节最小 SVG、`transform` 示例、`other.svg` | `SvgSerializer` `SvgParser` | 生成的文本与规范逐字节相同；读入后的树与规范一致 |
-
-### 4.2 对代码质量的信心
-
-| 手段 | 结果 |
-|---|---|
-| 单元 / 集成测试（vitest） | 18 个文件、228 个用例，全部通过 |
-| 覆盖率（v8，不含 `main.ts`） | 语句 98.2%，分支 92.3%，函数 97.2% |
-| 类型检查（strict + `noUncheckedIndexedAccess` + `noImplicitOverride`） | 0 错误 |
-| 架构约束（dependency-cruiser） | 0 违反；曾拦下一次循环依赖 |
-| 端到端（真正启动 `main.ts`） | 脚本回放、管道输入、缺失脚本文件、`exit` 均通过 |
-| 随机会话（固定种子，感知文档的命令生成） | 300×40 + 15×150 步会话、100 个往返用例通过 |
-
-**随机会话**每步核对：失败命令不改变文档（完整精度快照，浮点漂移也能发现）；undo / redo 严格按游标模型回到之前的快照，io 命令后被拒；树结构一致；`save → read → save` 逐字节相同。测试末尾的统计断言要求每类命令至少成功 100 次，防止生成器退化。
-
-**测试有效性验证**：多次临时破坏实现，确认测试会失败，再还原——undo 回显文本、`tree` 的竖线字符、`group` 的 undo 顺序、`move` 改用反向平移、旧版 `main.ts`、各条依赖规则。
-
-### 4.3 已知局限
-
-- `tree` 列对齐无法同时满足规范中互相矛盾的示例（1.5-12）。
-- `read` → `save` 静默丢弃图形不认识的属性（1.5-9）。
-- undo / redo 回显文本，除 move 与 set 外为自拟（1.5-11），若评测逐字比对可能不符。
-- 交互式终端（TTY）无自动化测试，由用户手动验证过。
-- 覆盖率未覆盖的约 2% 主要是防御性分支。
+| 测试替身 `fbox` 直接导入了内置的 `Rect` / `Text`，掩盖了一个内核缺口：真正的插件没有合法的办法创建子部件 | 动手写真正的 `box` 插件时 | 在接入 box 之前，单独一次内核提交补上 `PluginContext.createShape`（`def6d0b`），让 `fbox` 也改用它；B.2 节和 [ADR 0005](adr/0005-composite-parts.md) 都如实记录了这件事 |
+| vitest 把 `.worktrees/final`（用于回放对照的 `final` 工作树）里的测试也跑了，报告 493 条 | 搭建回放脚本时 | 在 `vitest.config.ts` 和依赖规则中排除 `.worktrees/` |
+| `Command` 与 `CommandContext` 在类型层面互相引用 | 定义扩展点时 | 抽出只读的 `CommandInfo` 接口，打破这个环 |
+| 双装配 e2e 测试用 `--import tsx` 从临时目录启动，找不到 tsx | 编写 e2e 测试时 | 改为用绝对路径调用 tsx 的命令行入口，与回放脚本相同 |
+| 一条状态机测试原本想测"撤销越过保存点"，但 Phase 1 在 `save` 时会清空 undo 历史，这条路径走不到 | 测试失败时 | 把用例改为验证"不能越过"，并在 ADR 0003 中写明"回到保存点"的具体含义 |
+| 演示方式 A / B 的两个提交单独检出时，双装配一致性的 e2e 测试会失败 | 验证演示分支时 | 这是"一次只改一份清单"的演示本身带来的，合并后恢复通过；已在 B.6 节说明，不为此修改测试 |
+| 缺省装配加入 `modified-star` 后，一条 e2e 用例和 `cli-2-box` 的预期输出仍是没有 `*` 的旧结果 | 运行全部检查时 | 逐行核对确认差异只有 `*`，然后更新期望并重新录制 |
+| 依赖图显示 `model` 与 `model/shape` 之间在模块级有一对回边 | 生成依赖图时 | 文件级没有环，两个阶段都存在，本次没有调整，在 B.8 节和迭代报告中如实写明 |
